@@ -22,6 +22,8 @@ export function hostPinnacle(env: Env, costKes: () => number): SmsProvider {
         duplicatecheck: 'true',
         output: 'json',
       })
+      // HostPinnacle identifies the account by its portal username; the API key in the header replaces the password.
+      if (env.HOSTPINNACLE_USERID) body.set('userid', env.HOSTPINNACLE_USERID)
       if (env.SMS_TEST_MODE !== 'false') body.set('testMessage', 'true')
       const res = await fetch(SEND_URL, {
         method: 'POST',
@@ -29,6 +31,8 @@ export function hostPinnacle(env: Env, costKes: () => number): SmsProvider {
         body,
       })
       const raw = await res.text()
+      // Logged for troubleshooting (visible with `wrangler tail`). The API key is never logged.
+      console.log('HostPinnacle reply', JSON.stringify({ http: res.status, to: `${to.slice(0, 7)}…`, senderId, body: raw.slice(0, 500) }))
       let data: { status?: string; transactionId?: string | number; reason?: string; statusCode?: string | number }
       try {
         data = JSON.parse(raw)

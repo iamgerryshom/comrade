@@ -76,6 +76,15 @@ export class Backend extends DurableObject<Env> {
       for (const r of rows) (data[r.col] ??= []).push(decode(r.json))
       store.load(data as unknown as Dataset)
     }
+    // The SMS sender ID comes from configuration (it must match the approved name exactly, e.g. "ScopeData")
+    const sid = this.env.SMS_SENDER_ID?.trim()
+    const s = store.get('settings', 'app')
+    if (sid && s && s.smsSenderId !== sid) {
+      const next = { ...s, smsSenderId: sid, updatedAt: new Date() }
+      store.set('settings', next)
+      this.write('settings', 'app', next)
+    }
+
     for (const off of detachPrevious) off()
     detachPrevious = [
       store.subscribe((changes) => this.persist(changes)),

@@ -8,6 +8,8 @@ export interface Env {
   SMS_SENDER_ID: string
   SMS_TEST_MODE: string
   HOSTPINNACLE_API_KEY?: string
+  /** HostPinnacle portal username (sent as `userid` alongside the API key). */
+  HOSTPINNACLE_USERID?: string
   HOOK_SECRET?: string
   /** Local `wrangler dev` only (from .dev.vars). Never set in production. */
   DEV_TRUST_HEADERS?: string
