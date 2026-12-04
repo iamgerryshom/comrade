@@ -54,10 +54,18 @@ export const ackInput = z.object({
   channel: z.enum(['IN_APP', 'SERVICE_WORKER', 'WEB_PUSH']),
 })
 
+/** Profile photo: an uploaded image URL (https), a data URL in the demo backend, or null to remove it. */
+export const photoUrlSchema = z
+  .string()
+  .max(300_000)
+  .refine((u) => /^https?:\/\//.test(u) || /^data:image\/(png|jpeg|webp);base64,/.test(u), 'Invalid photo')
+  .nullable()
+
 export const profileInput = z.object({
   name: z.string().trim().min(2).max(80),
   phone: phoneSchema.nullable(),
   smsOptOut: z.boolean(),
+  photoURL: photoUrlSchema.optional(),
 })
 export type ProfileInput = z.infer<typeof profileInput>
 

@@ -280,7 +280,7 @@ function TopBar({ onMenu, onSearch }: { onMenu: () => void; onSearch: () => void
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button className="ml-1 rounded-full" aria-label="Account menu">
-              <UserAvatar name={profile.name} userType={profile.userType} leader={claims.positions.length > 0} className="size-8" />
+              <UserAvatar name={profile.name} userType={profile.userType} leader={claims.positions.length > 0} photoURL={profile.photoURL} className="size-8" />
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-64">

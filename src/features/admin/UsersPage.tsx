@@ -383,7 +383,7 @@ export function UsersPage() {
                 sortValue: (u) => u.name,
                 cell: (u) => (
                   <span className="flex items-center gap-3">
-                    <UserAvatar name={u.name} userType={u.userType} leader={leaderIds.has(u.uid)} className="size-8" />
+                    <UserAvatar name={u.name} userType={u.userType} leader={leaderIds.has(u.uid)} photoURL={u.photoURL} className="size-8" />
                     <span className="min-w-0">
                       <span className="block font-medium">{u.name}</span>
                       <span className="block text-xs text-muted-foreground">{u.email}</span>
@@ -422,7 +422,7 @@ export function UsersPage() {
             ]}
             mobileCard={(u) => (
               <div className="flex items-start gap-3">
-                <UserAvatar name={u.name} userType={u.userType} leader={leaderIds.has(u.uid)} className="size-9" />
+                <UserAvatar name={u.name} userType={u.userType} leader={leaderIds.has(u.uid)} photoURL={u.photoURL} className="size-9" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium">{u.name}</p>
                   <p className="truncate font-mono text-xs text-muted-foreground">{u.admissionNumber ?? u.staffNumber}</p>

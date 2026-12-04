@@ -54,7 +54,7 @@ export function LookupPage() {
           <m.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}>
             <Card>
               <div className="flex flex-col gap-4 border-b p-5 sm:flex-row sm:items-center">
-                <UserAvatar name={r.name} userType={r.userType} leader={r.positions.length > 0} className="size-14 text-base" />
+                <UserAvatar name={r.name} userType={r.userType} leader={r.positions.length > 0} photoURL={r.photoURL} className="size-14 text-base" />
                 <div className="min-w-0 flex-1">
                   <h2 className="text-xl font-semibold">{r.name}</h2>
                   <div className="mt-1 flex flex-wrap items-center gap-2">

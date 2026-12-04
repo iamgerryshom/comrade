@@ -44,7 +44,7 @@ setFakeDelay(0)
 const PEOPLE: CollectionName[] = ['users', 'devices', 'leadershipPositions', 'enrollments', 'unitAssignments', 'notifications', 'deliveries', 'smsMessages', 'savedGroups', 'auditLogs']
 
 type Args = unknown[]
-type Rpc = (args: Args, call: { identity: Identity | null }) => Promise<unknown> | unknown
+type Rpc = (args: Args, call: { identity: Identity | null; origin: string }) => Promise<unknown> | unknown
 type Sub = (args: Args, cb: (v: unknown) => void) => Unsubscribe
 
 const deny = (msg = "You don't have permission for this.") => new FunctionsError('permission-denied', msg)
@@ -214,7 +214,12 @@ export class Backend extends DurableObject<Env> {
     'auth.signUpStudent': ([raw], { identity }) => this.signUpStudent(raw, identity),
 
     // Directory
-    'directory.updateProfile': ([i]) => mockDirectory.updateProfile(i as never),
+    'directory.updateProfile': ([i], { origin }) => {
+      // Profile photos must be files uploaded to this API (R2), not arbitrary outside images
+      const photo = (i as { photoURL?: string | null } | undefined)?.photoURL
+      if (photo && !photo.startsWith(`${origin}/files/`)) throw new FunctionsError('invalid-argument', 'Upload the photo from your profile page.')
+      return mockDirectory.updateProfile(i as never)
+    },
     'directory.completeOnboarding': () => mockDirectory.completeOnboarding(),
     'directory.getMyUnits': () => mockDirectory.getMyUnits(),
     'directory.listMyPositions': () => mockDirectory.listMyPositions(),
@@ -392,7 +397,7 @@ export class Backend extends DurableObject<Env> {
       if (!fn) throw new FunctionsError('not-found', `Unknown method ${method}`)
       const { uid } = this.resolve(identity)
       if (!uid && !this.PUBLIC.has(method)) throw new FunctionsError('unauthenticated', 'Please sign in again.')
-      const value = await als.run(uid, () => fn(body.args ?? [], { identity }))
+      const value = await als.run(uid, () => fn(body.args ?? [], { identity, origin: new URL(req.url).origin }))
       // The work is done and saved: a timer hiccup must not turn it into an error for the user
       await this.kick().catch((e) => console.error('kick failed', e))
       return json({ ok: true, value })

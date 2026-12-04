@@ -25,7 +25,7 @@ import { m } from 'framer-motion'
 import type { Category, Delivery, DeliveryStatus, PositionType, Priority, Role, UserType } from '@/types'
 import { CATEGORY_LABEL, POSITION_LABEL, PRIORITY_LABEL, ROLE_LABEL } from '@/core/labels'
 import { cn, initials } from '@/lib/utils'
-import { Avatar, AvatarFallback, Badge, Skeleton } from './ui/primitives'
+import { Avatar, AvatarFallback, AvatarImage, Badge, Skeleton } from './ui/primitives'
 import { Button } from './ui/button'
 
 // ───────── Clock ─────────
@@ -83,11 +83,25 @@ export function UserTypeBadge({ userType }: { userType: UserType }) {
   )
 }
 
-export function UserAvatar({ name, userType, leader, className }: { name: string; userType: UserType; leader?: boolean; className?: string }) {
+export function UserAvatar({
+  name,
+  userType,
+  leader,
+  photoURL,
+  className,
+}: {
+  name: string
+  userType: UserType
+  leader?: boolean
+  /** Profile photo; initials show while it loads or if there is none. */
+  photoURL?: string | null
+  className?: string
+}) {
   const ring = leader ? 'ring-gold' : userType === 'STAFF' ? 'ring-sky-500' : 'ring-primary'
   const bg = userType === 'STAFF' ? 'bg-sky-500/15 text-sky-800 dark:text-sky-200' : 'bg-primary-soft text-primary'
   return (
     <Avatar className={cn('ring-2 ring-offset-2 ring-offset-background', ring, className)}>
+      {photoURL && <AvatarImage src={photoURL} alt="" className="object-cover" />}
       <AvatarFallback className={bg}>{initials(name)}</AvatarFallback>
     </Avatar>
   )

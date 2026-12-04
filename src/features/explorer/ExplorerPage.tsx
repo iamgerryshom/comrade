@@ -44,7 +44,7 @@ function NodeDetailsPanel({ scope }: { scope: Scope }) {
         {members.length === 0 && <li className="p-4 text-sm text-muted-foreground">No members.</li>}
         {members.map((m) => (
           <li key={m.uid} className="flex items-center gap-3 p-3">
-            <UserAvatar name={m.name} userType={m.userType} leader={m.positions.length > 0} className="size-8" />
+            <UserAvatar name={m.name} userType={m.userType} leader={m.positions.length > 0} photoURL={m.photoURL} className="size-8" />
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium">{m.name}</p>
               <p className="truncate text-xs text-muted-foreground">

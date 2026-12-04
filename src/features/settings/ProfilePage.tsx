@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { toast } from 'sonner'
-import { BellRing, Download, Laptop, MessageSquareText, Moon, Monitor, Sun, Trash2, User, WifiOff } from 'lucide-react'
+import { BellRing, Camera, Download, Laptop, Loader2, MessageSquareText, Moon, Monitor, Sun, Trash2, User, WifiOff } from 'lucide-react'
+import { makeAvatarFile } from '@/lib/image'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useDevices, useHierarchyIndex, useMyPositions, useUpdateProfile } from '@/hooks/data'
 import { useSimulatedOffline } from '@/hooks/useOnline'
@@ -37,6 +38,8 @@ export function ProfilePage() {
   const [perm, setPerm] = useState(notificationPermission())
   const deviceId = getServices().devices.getDeviceId()
   const install = useInstallAction()
+  const fileRef = useRef<HTMLInputElement>(null)
+  const [photoBusy, setPhotoBusy] = useState(false)
   const { register, handleSubmit, reset, control, formState } = useForm<Form>({ resolver: zodResolver(form) })
 
   useEffect(() => {
@@ -46,6 +49,33 @@ export function ProfilePage() {
   if (!profile || !claims) return null
   const isStudent = profile.userType === 'STUDENT'
   const course = profile.courseId ? h?.courseById.get(profile.courseId) : undefined
+
+  /** Save a new photo URL (or null to remove), keeping the other profile fields as they are now. */
+  const savePhoto = async (photoURL: string | null) => {
+    setPhotoBusy(true)
+    try {
+      await update.mutateAsync({ name: profile.name, phone: profile.phone, smsOptOut: profile.smsOptOut, photoURL })
+      toast.success(photoURL ? 'Profile photo updated' : 'Profile photo removed')
+    } catch (e) {
+      toast.error(errorMessage(e))
+    } finally {
+      setPhotoBusy(false)
+    }
+  }
+
+  const changePhoto = async (file: File | undefined) => {
+    if (fileRef.current) fileRef.current.value = ''
+    if (!file) return
+    setPhotoBusy(true)
+    try {
+      const avatar = await makeAvatarFile(file)
+      const { url } = await getServices().notifications.uploadAttachment(avatar)
+      await savePhoto(url)
+    } catch (e) {
+      toast.error(errorMessage(e))
+      setPhotoBusy(false)
+    }
+  }
 
   const submit = async (f: Form) => {
     try {
@@ -64,7 +94,21 @@ export function ProfilePage() {
       <Card className={cn('overflow-hidden', isStudent ? 'border-primary/30' : 'border-sky-500/30')}>
         <div className={cn('h-16', isStudent ? 'bg-gradient-to-r from-primary/80 to-primary/40' : 'bg-gradient-to-r from-sky-600/70 to-sky-400/40')} aria-hidden />
         <div className="-mt-8 flex flex-col gap-3 px-5 pb-5 sm:flex-row sm:items-end">
-          <UserAvatar name={profile.name} userType={profile.userType} leader={claims.positions.length > 0} className="size-16 text-lg" />
+          <div className="flex flex-col items-start gap-2">
+            <UserAvatar name={profile.name} userType={profile.userType} leader={claims.positions.length > 0} photoURL={profile.photoURL} className="size-20 text-xl" />
+            <div className="flex gap-1.5">
+              <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => void changePhoto(e.target.files?.[0])} aria-label="Choose a profile photo" />
+              <Button type="button" size="sm" variant="outline" onClick={() => fileRef.current?.click()} disabled={photoBusy}>
+                {photoBusy ? <Loader2 className="animate-spin" aria-hidden /> : <Camera aria-hidden />}
+                {profile.photoURL ? 'Change photo' : 'Add photo'}
+              </Button>
+              {profile.photoURL && (
+                <Button type="button" size="sm" variant="ghost" onClick={() => void savePhoto(null)} disabled={photoBusy} aria-label="Remove profile photo">
+                  <Trash2 aria-hidden />
+                </Button>
+              )}
+            </div>
+          </div>
           <div className="min-w-0 flex-1">
             <h2 className="text-xl font-semibold">{profile.name}</h2>
             <div className="mt-1 flex flex-wrap items-center gap-2">
