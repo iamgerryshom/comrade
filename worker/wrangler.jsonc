@@ -20,7 +20,7 @@
     // HostPinnacle approved sender ID
     "SMS_SENDER_ID": "SCOPE DATA",
     // "true" = HostPinnacle accepts the request but delivers nothing (no cost). Set to "false" to go live.
-    "SMS_TEST_MODE": "true"
+    "SMS_TEST_MODE": "false"
   }
   // Secrets (set with: npx wrangler secret put <NAME>):
   //   HOSTPINNACLE_API_KEY  HostPinnacle API key
