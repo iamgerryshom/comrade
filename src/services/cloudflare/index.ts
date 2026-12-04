@@ -185,6 +185,19 @@ export async function createCloudflareServices(): Promise<Services> {
       return current
     },
 
+    async sendPasswordReset(identifier) {
+      let email = identifier.trim()
+      try {
+        if (!email.includes('@')) email = (await rpc<{ email: string }>('functions.resolveLoginIdentifier', { identifier: email })).email
+        await fa.sendPasswordResetEmail(auth, email.toLowerCase())
+      } catch (e) {
+        // Don't reveal whether an account exists; only surface connection problems
+        const code = (e as { code?: string })?.code ?? ''
+        if (code === 'auth/network-request-failed') throw mapFirebaseError(e)
+        if (code === 'auth/too-many-requests') throw new AuthError('auth/invalid-credential', 'Too many attempts. Wait a few minutes and try again.')
+      }
+    },
+
     async signOut() {
       await fa.signOut(auth)
       current = null

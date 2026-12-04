@@ -45,6 +45,8 @@ export interface AuthService {
   /** Student self-registration; signs the new student in on success. */
   signUpStudent(input: StudentSignUpInput): Promise<AuthUser>
   signOut(): Promise<void>
+  /** Email a password-reset link. identifier = email, admission number or staff number. Never reveals whether the account exists. */
+  sendPasswordReset(identifier: string): Promise<void>
   getIdTokenClaims(): Promise<Claims | null>
   readonly currentUser: AuthUser | null
 }

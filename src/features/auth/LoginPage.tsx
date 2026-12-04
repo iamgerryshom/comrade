@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils'
 import { errorMessage } from '@/lib/utils'
 import { Logo } from '@/components/layout/Logo'
 import { useAuth } from './AuthProvider'
+import { initServices } from '@/services'
 import { useInstallAction } from '@/features/install/InstallPrompt'
 
 const schema = z.object({
@@ -40,8 +41,10 @@ export function LoginPage() {
   const from = (location.state as { from?: string } | null)?.from ?? '/home'
   const [error, setError] = useState<string | null>(null)
   const [demoBusy, setDemoBusy] = useState<string | null>(null)
+  const [resetNote, setResetNote] = useState<string | null>(null)
+  const [resetBusy, setResetBusy] = useState(false)
   const install = useInstallAction()
-  const { register, handleSubmit, formState } = useForm<Form>({ resolver: zodResolver(schema), defaultValues: { identifier: '', password: '' } })
+  const { register, handleSubmit, formState, getValues, setError: setFieldError, clearErrors } = useForm<Form>({ resolver: zodResolver(schema), defaultValues: { identifier: '', password: '' } })
 
   if (status === 'signedIn') return <Navigate to={from} replace />
 
@@ -52,6 +55,25 @@ export function LoginPage() {
       navigate(from, { replace: true })
     } catch (e) {
       setError(errorMessage(e))
+    }
+  }
+  const forgot = async () => {
+    const identifier = getValues('identifier').trim()
+    setError(null)
+    setResetNote(null)
+    if (identifier.length < 3) {
+      setFieldError('identifier', { message: 'Enter your email or admission number first, then tap "Forgot password?"' })
+      return
+    }
+    clearErrors('identifier')
+    setResetBusy(true)
+    try {
+      await (await initServices()).auth.sendPasswordReset(identifier)
+      setResetNote("If an account matches, we've emailed a link to reset your password. Check your inbox and spam folder.")
+    } catch (e) {
+      setError(errorMessage(e))
+    } finally {
+      setResetBusy(false)
     }
   }
   const demoLogin = async (email: string, key: string) => {
@@ -93,10 +115,20 @@ export function LoginPage() {
                   <FieldError>{formState.errors.identifier?.message}</FieldError>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="password">Password</Label>
+                  <div className="flex items-center justify-between gap-2">
+                    <Label htmlFor="password">Password</Label>
+                    <button type="button" onClick={() => void forgot()} disabled={resetBusy} className="text-xs font-medium text-primary underline-offset-4 hover:underline disabled:opacity-60">
+                      {resetBusy ? 'Sending…' : 'Forgot password?'}
+                    </button>
+                  </div>
                   <Input id="password" type="password" autoComplete="current-password" aria-invalid={!!formState.errors.password} {...register('password')} />
                   <FieldError>{formState.errors.password?.message}</FieldError>
                 </div>
+                {resetNote && (
+                  <p role="status" className="rounded-lg border border-green-500/30 bg-green-500/10 px-3 py-2 text-sm text-green-800 dark:text-green-200">
+                    {resetNote}
+                  </p>
+                )}
                 {error && (
                   <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
                     {error}

@@ -153,6 +153,11 @@ export const mockAuth: AuthService = {
     setSessionUid(null)
   },
 
+  async sendPasswordReset() {
+    // Demo backend: accounts share a fixed password, so there is nothing to email
+    await delay()
+  },
+
   async getIdTokenClaims() {
     const uid = getSessionUid()
     const u = uid ? store.get('users', uid) : undefined
