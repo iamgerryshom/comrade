@@ -100,7 +100,7 @@ export function ComposePage() {
     })
   }, [profile, h, positions, audience])
 
-  const sms = buildSmsText({ category: v.category ?? 'GENERAL', title: v.title || 'Your title', body: v.body ?? '', senderLabel, shortCode: 'K7Q2' })
+  const sms = buildSmsText({ category: v.category ?? 'GENERAL', title: v.title || 'Your title', body: v.body ?? '', senderLabel, shortCode: 'K7Q2', sentAt: new Date() })
   const quotaLeft = quota?.limit != null ? Math.max(0, quota.limit - quota.used) : null
 
   const upload = async (file: File) => {
@@ -296,7 +296,7 @@ export function ComposePage() {
             </CardHeader>
             <CardContent>
               <div className="rounded-2xl bg-muted p-3">
-                <p className="mb-1 text-[11px] font-medium text-muted-foreground">COMRADE-KSU · now</p>
+                <p className="mb-1 text-[11px] font-medium text-muted-foreground">Sent from your university's sender name · now</p>
                 <p className="rounded-2xl rounded-tl-sm bg-card px-3 py-2 font-mono text-[13px] leading-relaxed shadow-xs" data-testid="sms-preview">
                   {sms}
                 </p>

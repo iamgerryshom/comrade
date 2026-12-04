@@ -225,8 +225,13 @@ describe('SMS text', () => {
       body: '',
       senderLabel: 'Lecturer COMP210',
       shortCode: 'K7Q2',
+      sentAt: new Date('2026-11-12T16:15:00Z'), // 7:15pm in Kenya
     })
-    expect(text).toBe('[COMRADE-KSU] EXAM: COMP 210 CAT moved to Fri 14 Nov, 10am, LH3. From: Lecturer COMP210. Ref:K7Q2')
+    expect(text).toBe('COMP 210 CAT moved to Fri 14 Nov, 10am, LH3. -Lecturer COMP210, 12 Nov 7:15pm. Ref:K7Q2')
+  })
+  it('leaves out the sender ID and category, and shortens on-the-hour times', () => {
+    const text = buildSmsText({ senderId: 'ScopeData', category: 'EXAM', title: 'Hall changed', body: '', senderLabel: 'Registrar', shortCode: 'AA11', sentAt: new Date('2026-12-04T05:00:00Z') })
+    expect(text).toBe('Hall changed. -Registrar, 4 Dec 8am. Ref:AA11')
   })
   it('includes a short body and stays within 160 chars', () => {
     const text = buildSmsText({
@@ -237,8 +242,8 @@ describe('SMS text', () => {
       shortCode: 'AB12',
     })
     expect(text.length).toBeLessThanOrEqual(SMS_MAX)
-    expect(text).toMatch(/^\[COMRADE-KSU\] ACADEMIC: Assignment 2 posted\. Implement an AVL tree.*…/)
-    expect(text.endsWith('From: Lecturer COMP210. Ref:AB12')).toBe(true)
+    expect(text).toMatch(/^Assignment 2 posted\. Implement an AVL tree.*…/)
+    expect(text.endsWith('-Lecturer COMP210. Ref:AB12')).toBe(true)
   })
   it('truncates very long titles cleanly and always keeps the Ref', () => {
     const text = buildSmsText({ category: 'GENERAL', title: 'A'.repeat(300), body: 'x', senderLabel: 'Registrar', shortCode: 'ZZ99' })

@@ -590,7 +590,7 @@ function generateHistory(
           notificationId: n.id,
           userId: uid,
           to: r.phone,
-          text: buildSmsText({ senderId: settings.smsSenderId, category: n.category, title: n.title, body: n.body, senderLabel: n.senderLabel, shortCode: n.shortCode }),
+          text: buildSmsText({ senderId: settings.smsSenderId, category: n.category, title: n.title, body: n.body, senderLabel: n.senderLabel, shortCode: n.shortCode, sentAt: n.sentAt ?? n.createdAt }),
           senderId: settings.smsSenderId,
           status: failed ? 'FAILED' : 'DELIVERED',
           providerMessageId: failed ? null : `ATXid_${rng.int(100000, 999999)}`,

@@ -21,21 +21,37 @@ function truncate(s: string, max: number): string {
 }
 
 export interface SmsInput {
+  /** No longer printed in the text: the phone already shows the sender name above the message. */
   senderId?: string
   category: Category
   title: string
   body: string
   senderLabel: string
   shortCode: string
+  /** When the notice was sent; shown as a short Kenyan-time stamp, e.g. "4 Dec 7:15pm". */
+  sentAt?: Date | null
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+/** "4 Dec 7:15pm" in East Africa Time (UTC+3, no daylight saving). On the hour: "4 Dec 7pm". */
+export function shortTime(d: Date): string {
+  const t = new Date(d.getTime() + 3 * 3600_000)
+  const h = t.getUTCHours()
+  const m = t.getUTCMinutes()
+  const clock = `${h % 12 || 12}${m ? `:${String(m).padStart(2, '0')}` : ''}${h < 12 ? 'am' : 'pm'}`
+  return `${t.getUTCDate()} ${MONTHS[t.getUTCMonth()]} ${clock}`
 }
 
 /**
- * `[COMRADE-KSU] {CATEGORY}: {title}. {short body}. From: {sender}. Ref:{code}`, ≤160 chars.
- * The body is shortened first, then the title. The prefix, sender and Ref are always kept.
+ * `{title}. {short body}. -{sender}, {time}. Ref:{code}`, ≤160 chars.
+ * Only what the student needs: the notice, who sent it, when, and the code to open it in the app.
+ * The body is shortened first, then the title. Sender, time and Ref are always kept.
  */
 export function buildSmsText(i: SmsInput): string {
-  const prefix = `[${i.senderId ?? 'COMRADE-KSU'}] ${i.category}: `
-  const suffix = ` From: ${clean(i.senderLabel).slice(0, 30)}. Ref:${i.shortCode}`
+  const prefix = ''
+  const when = i.sentAt && !Number.isNaN(i.sentAt.getTime()) ? `, ${shortTime(i.sentAt)}` : ''
+  const suffix = ` -${clean(i.senderLabel).slice(0, 30)}${when}. Ref:${i.shortCode}`
   const title = clean(i.title)
   const body = clean(i.body)
   const budget = SMS_MAX - prefix.length - suffix.length

@@ -136,7 +136,7 @@ async function fallback(env: Env, fs: Firestore, n: Notification, s: AppSettings
   })
   await commitTolerant(fs, writes)
 
-  const text = buildSmsText({ senderId: s.smsSenderId, category: n.category, title: n.title, body: n.body, senderLabel: n.senderLabel, shortCode: n.shortCode })
+  const text = buildSmsText({ senderId: s.smsSenderId, category: n.category, title: n.title, body: n.body, senderLabel: n.senderLabel, shortCode: n.shortCode, sentAt: n.sentAt ?? n.createdAt })
   for (let i = 0; i < toSend.length; i += SMS_BATCH) {
     const batch = toSend.slice(i, i + SMS_BATCH)
     let result: { transactionId: string; invalid: Set<string> } | null = null

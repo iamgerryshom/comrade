@@ -78,6 +78,7 @@ export async function runFallbackCheck(
       body: n!.body,
       senderLabel: n!.senderLabel,
       shortCode: n!.shortCode,
+      sentAt: n!.sentAt ?? n!.createdAt,
     })
     const attempt = claimed.smsAttempts + 1
     const smsId = claimed.smsId ?? repo.newId()
