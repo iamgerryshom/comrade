@@ -21,7 +21,9 @@
     // HostPinnacle approved sender ID (exact spelling, case-sensitive)
     "SMS_SENDER_ID": "ScopeData",
     // "true" = HostPinnacle accepts the request but delivers nothing (no cost). Set to "false" to go live.
-    "SMS_TEST_MODE": "false"
+    "SMS_TEST_MODE": "false",
+    // Seconds to wait for the phone to confirm before sending the SMS. "0" = SMS immediately (testing only).
+    "ACK_TIMEOUT_SECONDS": "60"
   }
   // Secrets (set with: npx wrangler secret put <NAME>):
   //   HOSTPINNACLE_API_KEY  HostPinnacle API key

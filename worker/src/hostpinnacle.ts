@@ -25,11 +25,18 @@ export function hostPinnacle(env: Env, costKes: () => number): SmsProvider {
       // HostPinnacle identifies the account by its portal username; the API key in the header replaces the password.
       if (env.HOSTPINNACLE_USERID) body.set('userid', env.HOSTPINNACLE_USERID)
       if (env.SMS_TEST_MODE !== 'false') body.set('testMessage', 'true')
-      const res = await fetch(SEND_URL, {
-        method: 'POST',
-        headers: { apikey: env.HOSTPINNACLE_API_KEY, 'content-type': 'application/x-www-form-urlencoded', 'cache-control': 'no-cache' },
-        body,
-      })
+      let res: Response
+      try {
+        res = await fetch(SEND_URL, {
+          method: 'POST',
+          headers: { apikey: env.HOSTPINNACLE_API_KEY, 'content-type': 'application/x-www-form-urlencoded', 'cache-control': 'no-cache' },
+          body,
+        })
+      } catch (e) {
+        const reason = `Could not reach HostPinnacle: ${e instanceof Error ? e.message : String(e)}`
+        console.error('SMS refused', reason)
+        throw new Error(reason)
+      }
       const raw = await res.text()
       // Logged for troubleshooting (visible with `wrangler tail`). The API key is never logged.
       console.log('HostPinnacle reply', JSON.stringify({ http: res.status, to: `${to.slice(0, 7)}…`, senderId, body: raw.slice(0, 500) }))
@@ -40,7 +47,14 @@ export function hostPinnacle(env: Env, costKes: () => number): SmsProvider {
         throw new Error(`HostPinnacle replied with HTTP ${res.status}: ${raw.slice(0, 120)}`)
       }
       if (String(data.status ?? '').toLowerCase() !== 'success') {
-        throw new Error(`HostPinnacle: ${data.reason ?? data.status ?? `HTTP ${res.status}`}`)
+        const reason = `HostPinnacle: ${data.reason ?? data.status ?? `HTTP ${res.status}`}${data.statusCode ? ` (code ${data.statusCode})` : ''}`
+        console.error('SMS refused', reason)
+        throw new Error(reason)
+      }
+      if ((data as { invalidMobile?: string }).invalidMobile) {
+        const reason = `HostPinnacle rejected the number as invalid: ${(data as { invalidMobile?: string }).invalidMobile}`
+        console.error('SMS refused', reason)
+        throw new Error(reason)
       }
       return { providerMessageId: String(data.transactionId ?? ''), costKes: costKes() }
     },

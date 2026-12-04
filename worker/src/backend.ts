@@ -77,10 +77,12 @@ export class Backend extends DurableObject<Env> {
       store.load(data as unknown as Dataset)
     }
     // The SMS sender ID comes from configuration (it must match the approved name exactly, e.g. "ScopeData")
+    // ACK_TIMEOUT_SECONDS (optional) overrides the wait before the SMS fallback; "0" = send the SMS immediately (testing).
     const sid = this.env.SMS_SENDER_ID?.trim()
+    const ackOverride = this.env.ACK_TIMEOUT_SECONDS !== undefined && this.env.ACK_TIMEOUT_SECONDS !== '' ? Math.max(0, Number(this.env.ACK_TIMEOUT_SECONDS) || 0) : null
     const s = store.get('settings', 'app')
-    if (sid && s && s.smsSenderId !== sid) {
-      const next = { ...s, smsSenderId: sid, updatedAt: new Date() }
+    if (s && ((sid && s.smsSenderId !== sid) || (ackOverride !== null && s.ackTimeoutSeconds !== ackOverride))) {
+      const next = { ...s, smsSenderId: sid || s.smsSenderId, ackTimeoutSeconds: ackOverride ?? s.ackTimeoutSeconds, updatedAt: new Date() }
       store.set('settings', next)
       this.write('settings', 'app', next)
     }

@@ -7,6 +7,8 @@ export interface Env {
   ADMIN_EMAILS: string
   SMS_SENDER_ID: string
   SMS_TEST_MODE: string
+  /** Optional: seconds to wait for a device ACK before the SMS fallback ("0" = immediately, for testing). */
+  ACK_TIMEOUT_SECONDS?: string
   HOSTPINNACLE_API_KEY?: string
   /** HostPinnacle portal username (sent as `userid` alongside the API key). */
   HOSTPINNACLE_USERID?: string
