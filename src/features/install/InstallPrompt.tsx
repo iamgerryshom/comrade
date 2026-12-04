@@ -25,7 +25,7 @@ export function useInstallAction() {
     haptic()
     if (state.needsIosInstructions) return setIosOpen(true)
     const outcome = await promptInstall()
-    if (outcome === 'accepted') toast.success('Flare is installed', { description: 'Open it from your home screen or app list.' })
+    if (outcome === 'accepted') toast.success('Comrade is installed', { description: 'Open it from your home screen or app list.' })
   }
   const sheet = <IosInstallSheet open={iosOpen} onOpenChange={setIosOpen} />
   return { available, install, sheet, state }
@@ -35,11 +35,11 @@ export function IosInstallSheet({ open, onOpenChange }: { open: boolean; onOpenC
   const steps = [
     { icon: Share, text: (<>Tap the <strong>Share</strong> button in Safari's toolbar.</>) },
     { icon: PlusSquare, text: (<>Scroll down and tap <strong>Add to Home Screen</strong>.</>) },
-    { icon: Smartphone, text: (<>Tap <strong>Add</strong>. Flare now opens full-screen like any app.</>) },
+    { icon: Smartphone, text: (<>Tap <strong>Add</strong>. Comrade now opens full-screen like any app.</>) },
   ]
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent title="Install Flare on your iPhone" description="Safari installs web apps from the Share menu.">
+      <DialogContent title="Install Comrade on your iPhone" description="Safari installs web apps from the Share menu.">
         <ol className="space-y-3">
           {steps.map((s, i) => (
             <li key={i} className="flex items-center gap-3 rounded-xl border p-3 text-sm">
@@ -73,7 +73,7 @@ export function InstallBanner() {
             <div className="flex items-center gap-3 rounded-xl border border-gold/50 bg-gold-soft/70 p-3 sm:p-4">
               <LogoMark className="size-10 shrink-0" />
               <div className="min-w-0 flex-1 text-sm">
-                <p className="font-semibold">Install the Flare app</p>
+                <p className="font-semibold">Install the Comrade app</p>
                 <p className="text-muted-foreground">{desktop ? 'Open it from your desktop or taskbar, in its own window.' : 'Open it from your home screen, full-screen and faster.'}</p>
               </div>
               <Button size="sm" onClick={() => void install()}>

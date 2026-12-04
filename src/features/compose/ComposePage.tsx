@@ -296,7 +296,7 @@ export function ComposePage() {
             </CardHeader>
             <CardContent>
               <div className="rounded-2xl bg-muted p-3">
-                <p className="mb-1 text-[11px] font-medium text-muted-foreground">FLARE-KSU · now</p>
+                <p className="mb-1 text-[11px] font-medium text-muted-foreground">COMRADE-KSU · now</p>
                 <p className="rounded-2xl rounded-tl-sm bg-card px-3 py-2 font-mono text-[13px] leading-relaxed shadow-xs" data-testid="sms-preview">
                   {sms}
                 </p>

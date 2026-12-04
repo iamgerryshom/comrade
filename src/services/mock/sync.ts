@@ -66,7 +66,7 @@ function schedulePersist() {
   saveTimer = setTimeout(() => void set(SNAPSHOT_KEY, store.snapshot()), 800)
 }
 
-/** Is another Flare tab open? (It holds the worker lock.) Unknown → assume maybe. */
+/** Is another Comrade tab open? (It holds the worker lock.) Unknown → assume maybe. */
 async function otherTabsOpen(): Promise<boolean | null> {
   try {
     if (!navigator.locks?.query) return null

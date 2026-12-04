@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
 /**
- * The core promise of Flare, end to end, with three tabs in one browser:
+ * The core promise of Comrade, end to end, with three tabs in one browser:
  *  - a lecturer sends a notice to COMP 210
  *  - student A (online) confirms receipt → "Delivered"
  *  - student B ("Offline mode") doesn't → exactly one SMS after the (8 s) timeout
@@ -66,7 +66,7 @@ test('lecturer → unit: online student DELIVERED, offline student gets exactly 
   await studentB.goto('/demo/sms?uid=u_student2')
   const bubbles = studentB.getByTestId('sms-bubble').filter({ hasText: title.slice(0, 20) })
   await expect(bubbles).toHaveCount(1, { timeout: 10_000 })
-  await expect(bubbles.first()).toContainText('[FLARE-KSU] ACADEMIC:')
+  await expect(bubbles.first()).toContainText('[COMRADE-KSU] ACADEMIC:')
   await expect(bubbles.first()).toContainText('From: Lecturer COMP210')
 
   // Wait a few more worker ticks: still exactly one

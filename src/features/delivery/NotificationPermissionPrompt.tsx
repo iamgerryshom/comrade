@@ -39,7 +39,7 @@ export function NotificationPermissionPrompt() {
           </span>
           <div className="flex-1 text-sm">
             <p className="font-medium">Get notices the moment they're sent</p>
-            <p className="text-muted-foreground">Allow browser notifications so this device can confirm it received each notice. Otherwise Flare has to send you an SMS.</p>
+            <p className="text-muted-foreground">Allow browser notifications so this device can confirm it received each notice. Otherwise Comrade has to send you an SMS.</p>
           </div>
           <div className="flex gap-2">
             <Button onClick={() => void enable()}>Turn on</Button>

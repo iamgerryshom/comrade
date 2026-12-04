@@ -115,7 +115,7 @@ function Sidebar({ collapsed, setCollapsed }: { collapsed: boolean; setCollapsed
   return (
     <aside className={cn('fixed inset-y-0 left-0 z-30 hidden flex-col border-r bg-sidebar transition-[width] duration-200 lg:flex', collapsed ? 'w-[72px]' : 'w-64')}>
       <div className={cn('flex h-16 items-center gap-2 px-4', collapsed && 'justify-center px-0')}>
-        <Link to="/home" aria-label="Flare home">
+        <Link to="/home" aria-label="Comrade home">
           <Logo compact={collapsed} />
         </Link>
       </div>
@@ -224,7 +224,7 @@ function TopBar({ onMenu, onSearch }: { onMenu: () => void; onSearch: () => void
           <Button variant="ghost" size="icon" className="lg:hidden" onClick={onMenu} aria-label="Open menu">
             <Menu className="size-5" />
           </Button>
-          <Link to="/home" className="lg:hidden" aria-label="Flare home">
+          <Link to="/home" className="lg:hidden" aria-label="Comrade home">
             <Logo compact className="sm:hidden" />
             <Logo className="hidden sm:flex" />
           </Link>
@@ -234,7 +234,7 @@ function TopBar({ onMenu, onSearch }: { onMenu: () => void; onSearch: () => void
         <Button variant="ghost" size="icon" className="lg:hidden" onClick={onMenu} aria-label="Open menu">
           <Menu className="size-5" />
         </Button>
-        <Link to="/home" className="lg:hidden" aria-label="Flare home">
+        <Link to="/home" className="lg:hidden" aria-label="Comrade home">
           <Logo />
         </Link>
       </span>
@@ -298,7 +298,7 @@ function TopBar({ onMenu, onSearch }: { onMenu: () => void; onSearch: () => void
             </DropdownMenuItem>
             {install.available && (
               <DropdownMenuItem onSelect={() => void install.install()}>
-                <Download /> Install Flare app
+                <Download /> Install Comrade app
               </DropdownMenuItem>
             )}
             {env.demoMode && isStudent && (
@@ -388,7 +388,7 @@ export function AppShell() {
         <DialogContent title="Menu" side="left" className="bg-sidebar">
           <NavList items={items} onNavigate={() => setMenuOpen(false)} />
           <Separator className="my-4" />
-          <p className="px-3 text-xs text-muted-foreground">Flare · Kisii University</p>
+          <p className="px-3 text-xs text-muted-foreground">Comrade · Kisii University</p>
         </DialogContent>
       </Dialog>
       <CommandPalette open={searchOpen} setOpen={setSearchOpen} items={items} />

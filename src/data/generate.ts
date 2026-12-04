@@ -126,7 +126,7 @@ export function generateDataset(structure: KisiiStructure, opts: GenerateOptions
         id: 'app',
         ackTimeoutSeconds,
         rateLimits: { CLASS_REP: 10, FACULTY_REP: 15, SCHOOL_REP: 20, STUDENT_PRESIDENT: 30, STUDENT_OFFICIAL: 5 },
-        smsSenderId: 'FLARE-KSU',
+        smsSenderId: 'COMRADE-KSU',
         smsCostKes: 0.8,
         updatedAt: created,
       },

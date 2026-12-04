@@ -5,7 +5,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * Flare design tokens. Change brand colours here only.
+ * Comrade design tokens. Change brand colours here only.
  * Deep green primary + warm gold accent, light and dark.
  */
 :root {

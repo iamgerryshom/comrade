@@ -1,8 +1,8 @@
-# Flare · Kisii University notifications
+# Comrade · Kisii University notifications
 
 > **Every notice lands, even offline.**
 
-Flare is a mobile-first **installable web app** (and responsive website) that delivers official notices to Kisii University students and staff. **Its key feature: notices reach students even when they're offline.** The site sends the notice in-app (push) and waits for the student's device to confirm receipt (an **ACK**). If no ACK arrives within 60 seconds, Flare sends an SMS with the key details.
+Comrade is a mobile-first **installable web app** (and responsive website) that delivers official notices to Kisii University students and staff. **Its key feature: notices reach students even when they're offline.** The site sends the notice in-app (push) and waits for the student's device to confirm receipt (an **ACK**). If no ACK arrives within 60 seconds, Comrade sends an SMS with the key details.
 
 The app runs on a built-in in-memory backend seeded with realistic Kisii University data, so it works with no server or accounts. Everything sits behind a service layer that switches to Firebase with one environment variable.
 
@@ -83,7 +83,7 @@ Sign in with one tap from the **Quick sign-in** panel on the login page, or type
    - Brian flips to green **Delivered** within a second, because his tab confirmed receipt. A toast pops up in Tab 2.
    - Mercy shows an amber **Waiting for device 0:14** countdown ring, then turns purple **Sent via SMS**, then **SMS delivered**.
    - The other classmates have no tab open, so they're reached by SMS too. A couple are **SMS skipped**: no phone number, or opted out.
-6. In any tab, open **SMS inbox** (sidebar → Test tools). Pick Mercy's number (or `/demo/sms?uid=u_student2`). The SMS is there **once**, e.g. `[FLARE-KSU] ACADEMIC: … From: Lecturer COMP210. Ref:K7Q2`.
+6. In any tab, open **SMS inbox** (sidebar → Test tools). Pick Mercy's number (or `/demo/sms?uid=u_student2`). The SMS is there **once**, e.g. `[COMRADE-KSU] ACADEMIC: … From: Lecturer COMP210. Ref:K7Q2`.
 7. In **Tab 3**, switch **Offline mode** off. The device catches up and confirms late, and the timeline shows **Delivered after SMS**. No second SMS is ever sent.
 
 **Other things to try**
@@ -210,7 +210,7 @@ All checks live in **`src/core/permissions.ts`**. Every check is `can(user, acti
 - **Exactly once.** `runFallbackCheck()` (`src/core/delivery/engine.ts`) claims each overdue delivery with a conditional transition before sending. Two workers running at the same moment still send one SMS; this is tested. In Firestore the claim is a transaction.
 - **Mock timing.** The worker tab checks every 2 s. **Firebase:** `sendNotification` enqueues a Cloud Task (`checkDelivery`) with a 60 s delay, plus a scheduled function every minute as a safety net.
 - **SMS text** (`buildSmsText`, ≤160 chars, truncated cleanly with "…"):
-  `[FLARE-KSU] EXAM: COMP 210 CAT moved to Fri 14 Nov, 10am, LH3. From: Lecturer COMP210. Ref:K7Q2`.
+  `[COMRADE-KSU] EXAM: COMP 210 CAT moved to Fri 14 Nov, 10am, LH3. From: Lecturer COMP210. Ref:K7Q2`.
   The Compose screen's preview uses the same function, so the preview is exact.
 - **Phone numbers** are Kenyan E.164 (`+2547XXXXXXXX` / `+2541XXXXXXXX`) and validated on input.
 - **SMS provider.** `mockSmsProvider` stores messages and shows them on the SMS inbox phone. In Firebase mode, SMS is sent only from Cloud Functions via Africa's Talking, batched, with a delivery-report webhook.
@@ -246,17 +246,17 @@ The in-memory store already uses these collection names and fields (`src/types/i
 
 ## Installable app (mobile-first) & browser features
 
-Flare is **one codebase that works as a website and installs as an app**, on phones (the main audience) and on desktop. There's no app store.
+Comrade is **one codebase that works as a website and installs as an app**, on phones (the main audience) and on desktop. There's no app store.
 
 ### Installing it
 
 | Where | How |
 |---|---|
 | **Android** (Chrome, Edge, Samsung Internet) | Tap **Install** on the in-app banner, or browser menu → **Install app** / **Add to Home screen** |
-| **iPhone / iPad** (Safari) | Tap **Install** → Flare shows the steps: **Share → Add to Home Screen → Add** |
-| **Desktop** (Chrome / Edge) | The **Install** button in the address bar, the in-app banner, or user menu → **Install Flare app**. It then opens in its own window from the Start menu or taskbar |
+| **iPhone / iPad** (Safari) | Tap **Install** → Comrade shows the steps: **Share → Add to Home Screen → Add** |
+| **Desktop** (Chrome / Edge) | The **Install** button in the address bar, the in-app banner, or user menu → **Install Comrade app**. It then opens in its own window from the Start menu or taskbar |
 
-The banner appears until Flare is installed; dismissing it hides it for a week. "Install app" is also available on the login page, in the user menu, and on Profile. Once installed, Flare opens **full-screen** (no browser bar) with a green splash and status bar, its own icon (including a maskable Android icon), and long-press **shortcuts** (Inbox, Compose, My units).
+The banner appears until Comrade is installed; dismissing it hides it for a week. "Install app" is also available on the login page, in the user menu, and on Profile. Once installed, Comrade opens **full-screen** (no browser bar) with a green splash and status bar, its own icon (including a maskable Android icon), and long-press **shortcuts** (Inbox, Compose, My units).
 
 ### Feels like a native app on phones
 
@@ -269,7 +269,7 @@ The banner appears until Flare is installed; dismissing it hides it for a week. 
 - **Bottom sheets** instead of centred pop-ups on phones, and **haptic feedback** on key actions on Android.
 - **Touch polish**: no grey tap flash, no double-tap zoom delay, no accidental text selection on buttons and tabs, 44 px+ tap targets, and safe-area insets for notches and home indicators.
 - **Offline**: the service worker caches the app shell, so the installed app opens with no connection. Saved notices, units and the profile come from the IndexedDB query cache, and a **"You're offline"** banner reminds students that urgent notices still arrive by SMS.
-- **Notifications**: system notifications with the Flare icon, an **unread badge** on the app icon where supported, louder vibration for HIGH/URGENT, and tapping a notification opens that notice (`/notice/{id}`). Permission is requested politely after login, never on first load.
+- **Notifications**: system notifications with the Comrade icon, an **unread badge** on the app icon where supported, louder vibration for HIGH/URGENT, and tapping a notification opens that notice (`/notice/{id}`). Permission is requested politely after login, never on first load.
 
 ### Desktop and tablet
 
@@ -280,7 +280,7 @@ The banner appears until Flare is installed; dismissing it hides it for a week. 
 ### Under the hood
 
 - `public/manifest.webmanifest`, icons in `public/icons/` (192/512, maskable, apple-touch).
-- `public/sw.js`: network-first navigations with an app-shell fallback, cache-first for hashed `/assets/*`, and web push. With FCM the push carries a signed ACK token, so the worker confirms receipt even when Flare is closed.
+- `public/sw.js`: network-first navigations with an app-shell fallback, cache-first for hashed `/assets/*`, and web push. With FCM the push carries a signed ACK token, so the worker confirms receipt even when Comrade is closed.
 - `src/lib/install.ts`: install-prompt capture, standalone and iOS detection.
 - `src/components/layout/PullToRefresh.tsx`, `ScrollManager.tsx`, and `src/hooks/useLongPress.ts`.
 - Light on mobile data: route-level code splitting, an instant HTML splash, lazy charts and animation features, and the Inter font (latin subset). The seed data is generated in a Web Worker.
@@ -394,9 +394,9 @@ The service layer is built so the Firebase backend drops in without UI changes. 
 - **URGENT.** All sending staff roles and the Student President may send URGENT. Student officials may not and have the tightest limit (5/day).
 - **Opening counts as an ACK.** Reading a notice in the app also records the device ACK if none arrived yet.
 - **Demo persistence.** "Keep data after refresh" uses **IndexedDB** rather than localStorage, because the snapshot (~20k records) exceeds localStorage's ~5 MB limit.
-- **Web push in mock mode.** In mock mode a "push" reaches only open Flare tabs (BroadcastChannel). A fully closed browser can't receive anything without FCM web push (Firebase mode). In the demo, "offline" therefore means the **Offline mode** toggle or no open tab, both of which correctly trigger the SMS fallback.
+- **Web push in mock mode.** In mock mode a "push" reaches only open Comrade tabs (BroadcastChannel). A fully closed browser can't receive anything without FCM web push (Firebase mode). In the demo, "offline" therefore means the **Offline mode** toggle or no open tab, both of which correctly trigger the SMS fallback.
 - **Installable app.** Your later request ("make it app like … installable") replaces the earlier "no PWA / no manifest" rule. It's a web app manifest + service worker; there's still no native app or app store.
-- **Template files.** The original Vite template (`App.jsx`, `main.jsx`, CSS, config) was kept and extended in place. The Vite logo favicon was replaced with the Flare mark, and the unused template images in `src/assets/` and `public/icons.svg` were left untouched.
+- **Template files.** The original Vite template (`App.jsx`, `main.jsx`, CSS, config) was kept and extended in place. The Vite logo favicon was replaced with the Comrade mark, and the unused template images in `src/assets/` and `public/icons.svg` were left untouched.
 
 ---
 

@@ -86,7 +86,7 @@ function provider(opts: { fail?: boolean } = {}) {
 }
 
 const student: Recipient = { uid: 'stu', phone: '+254700001234', smsOptOut: false, isActive: true }
-const opts = { senderId: 'FLARE-KSU' }
+const opts = { senderId: 'COMRADE-KSU' }
 
 describe('delivery engine', () => {
   let r: ReturnType<typeof makeRepo>
@@ -226,7 +226,7 @@ describe('SMS text', () => {
       senderLabel: 'Lecturer COMP210',
       shortCode: 'K7Q2',
     })
-    expect(text).toBe('[FLARE-KSU] EXAM: COMP 210 CAT moved to Fri 14 Nov, 10am, LH3. From: Lecturer COMP210. Ref:K7Q2')
+    expect(text).toBe('[COMRADE-KSU] EXAM: COMP 210 CAT moved to Fri 14 Nov, 10am, LH3. From: Lecturer COMP210. Ref:K7Q2')
   })
   it('includes a short body and stays within 160 chars', () => {
     const text = buildSmsText({
@@ -237,7 +237,7 @@ describe('SMS text', () => {
       shortCode: 'AB12',
     })
     expect(text.length).toBeLessThanOrEqual(SMS_MAX)
-    expect(text).toMatch(/^\[FLARE-KSU\] ACADEMIC: Assignment 2 posted\. Implement an AVL tree.*…/)
+    expect(text).toMatch(/^\[COMRADE-KSU\] ACADEMIC: Assignment 2 posted\. Implement an AVL tree.*…/)
     expect(text.endsWith('From: Lecturer COMP210. Ref:AB12')).toBe(true)
   })
   it('truncates very long titles cleanly and always keeps the Ref', () => {

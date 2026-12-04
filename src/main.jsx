@@ -10,7 +10,7 @@ import { captureInstallPrompt } from './lib/install'
 applyTheme()
 captureInstallPrompt()
 
-// The service worker makes Flare installable, opens it offline and handles push
+// The service worker makes Comrade installable, opens it offline and handles push
 if (import.meta.env.PROD || location.hostname === 'localhost') addEventListener('load', () => void registerServiceWorker())
 
 const root = createRoot(document.getElementById('root'))
@@ -43,7 +43,7 @@ boot
     console.error(err)
     root.render(
       <div role="alert" style={{ fontFamily: 'system-ui', maxWidth: '32rem', margin: '4rem auto', padding: '1.5rem', border: '1px solid #ddd', borderRadius: 12 }}>
-        <h1 style={{ fontSize: '1.25rem' }}>Flare could not start</h1>
+        <h1 style={{ fontSize: '1.25rem' }}>Comrade could not start</h1>
         <p style={{ color: '#555' }}>{String(err?.message ?? err)}</p>
       </div>,
     )

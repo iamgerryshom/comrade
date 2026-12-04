@@ -1,4 +1,4 @@
-/* Flare service worker: app-shell cache (installable, opens offline) + web push. */
+/* Comrade service worker: app-shell cache (installable, opens offline) + web push. */
 
 const VERSION = 'flare-v1'
 const SHELL = `${VERSION}-shell`
@@ -88,7 +88,7 @@ function show(n) {
 
 /**
  * Real web push (FCM). The payload carries a short-lived signed `ackToken`, so the worker
- * can confirm receipt even when Flare isn't open: that is the device ACK that cancels the
+ * can confirm receipt even when Comrade isn't open: that is the device ACK that cancels the
  * SMS fallback. In mock mode no real pushes arrive; the page sends us SHOW messages instead.
  */
 self.addEventListener('push', (event) => {
@@ -96,7 +96,7 @@ self.addEventListener('push', (event) => {
   try {
     n = event.data ? event.data.json() : {}
   } catch {
-    n = { title: 'Flare', body: event.data ? event.data.text() : '' }
+    n = { title: 'Comrade', body: event.data ? event.data.text() : '' }
   }
   const data = n.data || n
   const tasks = [show({ title: data.title || 'New notice', body: data.body || '', priority: data.priority, notificationId: data.notificationId, deliveryId: data.deliveryId })]

@@ -309,7 +309,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode; fallback?: C
     return { error }
   }
   componentDidCatch(error: Error, info: ErrorInfo) {
-    console.error('Flare UI error', error, info.componentStack)
+    console.error('Comrade UI error', error, info.componentStack)
   }
   reset = () => this.setState({ error: null })
   render() {

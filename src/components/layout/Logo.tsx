@@ -2,7 +2,7 @@ import { useId } from 'react'
 import { cn } from '@/lib/utils'
 
 /**
- * Flare mark: a white trail rising into a gold four-point burst, on the brand green.
+ * Comrade mark: a white trail rising into a gold four-point burst, on the brand green.
  * Fixed brand colours (not theme tokens) so it matches the installed app icon in light and dark mode.
  * Same geometry as public/icons/icon.svg (512 grid).
  */
@@ -31,7 +31,7 @@ export function Logo({ compact, className }: { compact?: boolean; className?: st
       <LogoMark />
       {!compact && (
         <span className="leading-none">
-          <span className="block text-[17px] font-bold tracking-tight">Flare</span>
+          <span className="block text-[17px] font-bold tracking-tight">Comrade</span>
           <span className="block text-[11px] font-medium text-muted-foreground">Kisii University</span>
         </span>
       )}

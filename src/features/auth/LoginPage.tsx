@@ -81,7 +81,7 @@ export function LoginPage() {
         <m.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
           <Card>
             <CardHeader>
-              <CardTitle className="text-xl">Sign in to Flare</CardTitle>
+              <CardTitle className="text-xl">Sign in to Comrade</CardTitle>
               <CardDescription>Every notice lands, even offline. Use your university email, admission number or staff number.</CardDescription>
             </CardHeader>
             <CardContent>

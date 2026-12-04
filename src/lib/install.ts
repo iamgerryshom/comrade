@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
 /**
- * "Install Flare" support:
+ * "Install Comrade" support:
  *  - Chrome / Edge / Samsung Internet (Android + desktop): capture `beforeinstallprompt` and show our own button.
  *  - iPhone / iPad Safari: no prompt API, so we show "Share → Add to Home Screen" instructions.
  *  - Already installed (standalone): hide everything.

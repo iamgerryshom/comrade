@@ -125,7 +125,7 @@ export function ProfilePage() {
         <Card>
           <CardHeader>
             <CardTitle>Contact & SMS fallback</CardTitle>
-            <CardDescription>If your device doesn't confirm a notice in time, Flare sends a short SMS to this number.</CardDescription>
+            <CardDescription>If your device doesn't confirm a notice in time, Comrade sends a short SMS to this number.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -173,9 +173,9 @@ export function ProfilePage() {
           <div className="flex flex-col gap-3 rounded-lg border p-3 sm:flex-row sm:items-center">
             <Download className="size-5 text-muted-foreground" />
             <div className="flex-1 text-sm">
-              <p className="font-medium">Flare app</p>
+              <p className="font-medium">Comrade app</p>
               <p className="text-muted-foreground">
-                {install.state.standalone ? "You're using the installed app." : install.available ? 'Install Flare to open it from your home screen or desktop, full-screen.' : 'Use your browser menu → "Install app" / "Add to Home screen".'}
+                {install.state.standalone ? "You're using the installed app." : install.available ? 'Install Comrade to open it from your home screen or desktop, full-screen.' : 'Use your browser menu → "Install app" / "Add to Home screen".'}
               </p>
             </div>
             {install.available && (

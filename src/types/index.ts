@@ -1,5 +1,5 @@
 /**
- * Flare data model. Every interface here maps 1:1 to a Firestore document.
+ * Comrade data model. Every interface here maps 1:1 to a Firestore document.
  * Collection names are in `COLLECTIONS`. Timestamps are JS `Date`s (the Firebase
  * implementation converts Firestore `Timestamp` → `Date` at the boundary).
  */

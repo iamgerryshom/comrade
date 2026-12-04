@@ -1,7 +1,7 @@
 rules_version = '2';
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Comrade / Flare – Firestore security rules.
+// Comrade – Firestore security rules.
 //
 // The app only READS Firestore directly (live inbox, timelines, logs). Every write goes
 // through the Cloudflare Worker, which checks permissions with the shared TypeScript rules

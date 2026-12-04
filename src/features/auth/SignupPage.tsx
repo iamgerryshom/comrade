@@ -89,7 +89,7 @@ export function SignupPage() {
         <m.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
           <Card>
             <CardHeader>
-              <CardTitle className="text-xl">Join Flare</CardTitle>
+              <CardTitle className="text-xl">Join Comrade</CardTitle>
               <CardDescription>Create your student account to get notices from your lecturers and class reps. If your phone is offline, we text you instead.</CardDescription>
             </CardHeader>
             <CardContent>

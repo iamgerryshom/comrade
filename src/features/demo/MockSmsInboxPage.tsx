@@ -72,7 +72,7 @@ export function MockSmsInboxPage() {
               <ChevronLeft className="size-5 text-primary" aria-hidden />
               <span className="inline-flex size-8 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground">KSU</span>
               <div className="leading-tight">
-                <p className="text-sm font-semibold">FLARE-KSU</p>
+                <p className="text-sm font-semibold">COMRADE-KSU</p>
                 <p className="font-mono text-[10px] text-muted-foreground">to {selected || '—'}</p>
               </div>
             </div>
