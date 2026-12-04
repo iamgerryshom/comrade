@@ -75,7 +75,8 @@ export default {
       return withCors(new Response('Not found', { status: 404 }), cors)
     } catch (err) {
       console.error(err)
-      return withCors(errorJson('internal', 'Something went wrong on the server.'), cors)
+      const reason = err instanceof Error ? err.message : String(err)
+      return withCors(errorJson('internal', `Something went wrong on the server (${url.pathname}: ${reason.slice(0, 160)})`), cors)
     }
   },
 } satisfies ExportedHandler<Env>
@@ -86,6 +87,12 @@ function backend(env: Env) {
 
 /** null = no token sent (public call); 'invalid' = token sent but rejected. */
 async function identityOf(req: Request, url: URL, env: Env): Promise<Identity | null | 'invalid'> {
+  // Local testing only (`wrangler dev` with DEV_TRUST_HEADERS=true in .dev.vars): take the identity from headers.
+  if (env.DEV_TRUST_HEADERS === 'true') {
+    const devUid = req.headers.get('x-dev-uid') ?? url.searchParams.get('dev_uid')
+    const devEmail = req.headers.get('x-dev-email') ?? url.searchParams.get('dev_email') ?? ''
+    if (devUid) return { firebaseUid: devUid, email: devEmail.toLowerCase(), emailVerified: true }
+  }
   const auth = req.headers.get('authorization')
   const token = auth?.startsWith('Bearer ') ? auth.slice(7) : url.searchParams.get('token')
   if (!token) return null

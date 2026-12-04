@@ -33,3 +33,4 @@ test-results
 
 # Cloudflare Worker local state
 .wrangler
+.dev.vars

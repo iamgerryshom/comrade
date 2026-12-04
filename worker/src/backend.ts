@@ -28,6 +28,14 @@ import { hostPinnacle } from './hostpinnacle'
  *  - SMS goes out through HostPinnacle.
  */
 
+/**
+ * The data store is a module-level singleton, but Cloudflare can recreate this Durable Object
+ * inside the same isolate (after it was idle, or after a deploy). The previous instance's listeners
+ * would then still be attached and try to write to ITS storage, which throws
+ * "Cannot perform I/O on behalf of a different Durable Object". Each new instance detaches them first.
+ */
+let detachPrevious: Array<() => void> = []
+
 const als = new AsyncLocalStorage<string | null>()
 setSessionProvider(() => als.getStore() ?? null)
 setFakeDelay(0)
@@ -68,11 +76,14 @@ export class Backend extends DurableObject<Env> {
       for (const r of rows) (data[r.col] ??= []).push(decode(r.json))
       store.load(data as unknown as Dataset)
     }
-    store.subscribe((changes) => this.persist(changes))
-    watchDeliveryChanges()
-    store.subscribe((changes) => {
-      if (changes.some((c) => c.col === 'deliveries')) this.countsDirty = true
-    })
+    for (const off of detachPrevious) off()
+    detachPrevious = [
+      store.subscribe((changes) => this.persist(changes)),
+      watchDeliveryChanges(),
+      store.subscribe((changes) => {
+        if (changes.some((c) => c.col === 'deliveries')) this.countsDirty = true
+      }),
+    ]
     await this.provisionAdmins()
   }
 
@@ -289,6 +300,18 @@ export class Backend extends DurableObject<Env> {
     if (store.get('users', identity.firebaseUid)) return { uid: identity.firebaseUid }
     const adm = input.admissionNumber.toUpperCase()
     const taken = store.list('users', (u) => u.email.toLowerCase() === email || u.admissionNumber?.toUpperCase() === adm)[0]
+    // Signing up again after an interrupted sign-up: the same student (same email AND admission number)
+    // whose earlier Firebase account was lost reclaims their record instead of being told it's taken.
+    const reclaimable =
+      !!taken &&
+      taken.userType === 'STUDENT' &&
+      taken.email.toLowerCase() === email &&
+      taken.admissionNumber?.toUpperCase() === adm &&
+      this.sql.exec('SELECT 1 FROM links WHERE uid = ? AND firebase_uid != ?', taken.uid, identity.firebaseUid).toArray().length === 0
+    if (reclaimable) {
+      this.link(identity.firebaseUid, taken.uid)
+      return { uid: taken.uid }
+    }
     if (taken) {
       throw new FunctionsError(
         'failed-precondition',
@@ -359,13 +382,15 @@ export class Backend extends DurableObject<Env> {
       const { uid } = this.resolve(identity)
       if (!uid && !this.PUBLIC.has(method)) throw new FunctionsError('unauthenticated', 'Please sign in again.')
       const value = await als.run(uid, () => fn(body.args ?? [], { identity }))
-      await this.kick()
+      // The work is done and saved: a timer hiccup must not turn it into an error for the user
+      await this.kick().catch((e) => console.error('kick failed', e))
       return json({ ok: true, value })
     } catch (err) {
       await this.kick().catch(() => {})
       if (err instanceof FunctionsError) return json({ ok: false, code: err.code, message: err.message })
       console.error(method, err)
-      return json({ ok: false, code: 'internal', message: 'Something went wrong on the server.' })
+      const reason = err instanceof Error ? err.message : String(err)
+      return json({ ok: false, code: 'internal', message: `Something went wrong on the server (${method}: ${reason.slice(0, 160)})` })
     }
   }
 

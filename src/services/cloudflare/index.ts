@@ -161,7 +161,15 @@ export async function createCloudflareServices(): Promise<Services> {
       try {
         await rpc('auth.signUpStudent', { ...profile, email: profile.email.toLowerCase() })
       } catch (e) {
-        // Keep Firebase and the app in step: remove the half-created account
+        // The server may have saved the profile even though the reply was lost: if so, carry on.
+        const saved = await loadMe()
+        if (saved.status === 'ok' && saved.user) {
+          current = saved.user
+          live.reset()
+          emit()
+          return saved.user
+        }
+        // Otherwise keep Firebase and the app in step: remove the half-created account
         await fbUser.delete().catch(() => fa.signOut(auth))
         const msg = e instanceof Error ? e.message : 'Could not create your account.'
         throw new AuthError(/already/i.test(msg) ? 'auth/email-already-in-use' : 'auth/invalid-argument', msg)

@@ -118,7 +118,14 @@ export class MockStore {
   }
 
   private emit(changes: Change[], origin: 'local' | 'remote' | 'reset') {
-    for (const l of this.listeners) l(changes, origin)
+    // One failing listener (e.g. a live query for someone else's screen) must never break the write that triggered it.
+    for (const l of this.listeners) {
+      try {
+        l(changes, origin)
+      } catch (err) {
+        console.error('Store listener failed', err)
+      }
+    }
   }
 }
 

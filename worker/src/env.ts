@@ -9,6 +9,8 @@ export interface Env {
   SMS_TEST_MODE: string
   HOSTPINNACLE_API_KEY?: string
   HOOK_SECRET?: string
+  /** Local `wrangler dev` only (from .dev.vars). Never set in production. */
+  DEV_TRUST_HEADERS?: string
 }
 
 /** Who is calling, as proven by a verified Firebase ID token. Passed from the Worker to the Durable Object in headers. */

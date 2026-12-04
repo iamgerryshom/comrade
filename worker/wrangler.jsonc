@@ -4,6 +4,7 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-11-20",
   "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
   "durable_objects": {
     "bindings": [{ "name": "BACKEND", "class_name": "Backend" }]
   },
