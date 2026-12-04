@@ -23,7 +23,10 @@ export function initServices(): Promise<Services> {
 }
 
 async function load(): Promise<Services> {
-  if (env.dataSource === 'firebase') {
+  if (env.dataSource === 'cloudflare') {
+    const { createCloudflareServices } = await import('./cloudflare')
+    services = await createCloudflareServices()
+  } else if (env.dataSource === 'firebase') {
     const { createFirebaseServices } = await import('./firebase')
     services = await createFirebaseServices()
   } else {

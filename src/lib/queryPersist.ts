@@ -5,7 +5,7 @@ import type { PersistedClient, Persister } from '@tanstack/react-query-persist-c
  * Persist the TanStack Query cache in IndexedDB (structured clone keeps Dates), so the inbox,
  * units and profile show instantly, and still show without a connection.
  */
-const KEY = 'comrade.queryCache'
+const KEY = 'flare.queryCache'
 
 export const idbPersister: Persister = {
   persistClient: (client: PersistedClient) => set(KEY, client),

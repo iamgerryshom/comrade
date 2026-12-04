@@ -1,7 +1,7 @@
 import { useCallback, useSyncExternalStore } from 'react'
 
 export type ThemePref = 'light' | 'dark' | 'system'
-const KEY = 'comrade.theme'
+const KEY = 'flare.theme'
 const listeners = new Set<() => void>()
 
 function pref(): ThemePref {

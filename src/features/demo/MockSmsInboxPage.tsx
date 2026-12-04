@@ -10,7 +10,7 @@ import { NativeSelect } from '@/components/ui/primitives'
 import { cn, timeAgo } from '@/lib/utils'
 import type { SmsMessage } from '@/types'
 
-/** Demo only: a fake phone showing the SMS each demo number "received", live. */
+/** A phone view showing the SMS each number received, live. */
 export function MockSmsInboxPage() {
   const { data, isPending: isLoading } = useSmsInbox(true)
   const phones = useMemo(() => {
@@ -28,7 +28,7 @@ export function MockSmsInboxPage() {
 
   return (
     <div>
-      <PageHeader title="Mock SMS inbox" icon={Smartphone} description="What each phone number received from the SMS fallback. Updates live." />
+      <PageHeader title="SMS inbox" icon={Smartphone} description="What each phone number received from the SMS fallback. Updates live." />
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-[18rem_1fr]">
         <div>
           <label htmlFor="sms-phone" className="mb-2 block text-sm font-medium">
@@ -49,7 +49,7 @@ export function MockSmsInboxPage() {
                   <span className="min-w-0 flex-1">
                     <span className="block font-mono text-xs">{p}</span>
                     <span className="block truncate text-xs text-muted-foreground">
-                      {ms.some((x) => x.userId && demoNames.has(x.userId)) ? '★ demo account · ' : ''}
+                      {ms.some((x) => x.userId && demoNames.has(x.userId)) ? '★ test account · ' : ''}
                       {timeAgo(ms[0].createdAt)}
                     </span>
                   </span>
@@ -72,7 +72,7 @@ export function MockSmsInboxPage() {
               <ChevronLeft className="size-5 text-primary" aria-hidden />
               <span className="inline-flex size-8 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground">KSU</span>
               <div className="leading-tight">
-                <p className="text-sm font-semibold">COMRADE-KSU</p>
+                <p className="text-sm font-semibold">FLARE-KSU</p>
                 <p className="font-mono text-[10px] text-muted-foreground">to {selected || '—'}</p>
               </div>
             </div>

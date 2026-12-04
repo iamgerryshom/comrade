@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { CATEGORIES, PRIORITIES } from '@/types'
 import { KENYAN_E164 } from './phone'
 
-/** Zod schemas shared by forms, the mock callable functions, and (Phase 9) Cloud Functions. */
+/** Zod schemas shared by forms, the mock callable functions, and Cloud Functions. */
 
 export const phoneSchema = z.string().regex(KENYAN_E164, 'Use Kenyan format +2547XXXXXXXX or +2541XXXXXXXX')
 
@@ -77,6 +77,18 @@ export const userInput = z.object({
   title: z.string().optional(),
 })
 export type UserInput = z.infer<typeof userInput>
+
+/** Student self-registration. */
+export const studentSignUpInput = z.object({
+  name: z.string().trim().min(2, 'Enter your full name').max(80),
+  email: z.email('Enter a valid email address'),
+  admissionNumber: z.string().trim().min(3, 'Enter your admission number').max(40),
+  phone: phoneSchema.nullable(),
+  courseId: z.string().min(1, 'Choose your course'),
+  yearOfStudy: z.number().int().min(1).max(6),
+  password: z.string().min(8, 'Use at least 8 characters').max(128),
+})
+export type StudentSignUpInput = z.infer<typeof studentSignUpInput>
 
 export const positionInput = z.object({
   userId: z.string().min(1),

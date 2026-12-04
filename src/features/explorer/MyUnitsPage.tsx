@@ -68,7 +68,6 @@ export function MyUnitsPage() {
               <Card className="h-full p-4">
                 <div className="flex items-start justify-between gap-2">
                   <span className="rounded-md bg-primary-soft px-2 py-1 font-mono text-xs font-semibold text-primary">{u.code}</span>
-                  {u.demo && <span className="text-[10px] uppercase tracking-wide text-muted-foreground">demo unit</span>}
                 </div>
                 <p className="mt-2 font-medium">{u.name}</p>
                 <p className="mt-2 flex items-center gap-1.5 text-sm text-muted-foreground">

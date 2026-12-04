@@ -5,12 +5,40 @@ import { FunctionsError } from '../types'
 import { store } from './store'
 
 /** Per-tab signed-in user (sessionStorage), like Firebase Auth session persistence. */
-const KEY = 'comrade.session.uid'
+const KEY = 'flare.session.uid'
 const hasSession = typeof sessionStorage !== 'undefined'
 let currentUid: string | null = hasSession ? sessionStorage.getItem(KEY) : null
 const listeners = new Set<(uid: string | null) => void>()
 
-export function getSessionUid() {
+/**
+ * Server mode (Cloudflare Durable Object): the signed-in user comes from the verified request,
+ * not from this tab. `setSessionProvider` installs that lookup; `runAs` pins a user for a
+ * synchronous computation (live queries recomputed when someone else writes).
+ */
+let provider: (() => string | null) | null = null
+let override: string | null | undefined
+
+export function setSessionProvider(fn: (() => string | null) | null) {
+  provider = fn
+}
+
+export function isServerSession() {
+  return provider !== null
+}
+
+export function runAs<T>(uid: string | null, fn: () => T): T {
+  const prev = override
+  override = uid
+  try {
+    return fn()
+  } finally {
+    override = prev
+  }
+}
+
+export function getSessionUid(): string | null {
+  if (override !== undefined) return override
+  if (provider) return provider()
   return currentUid
 }
 
@@ -49,7 +77,7 @@ export interface CallContext {
 }
 
 export function requireAuth(): CallContext {
-  const uid = currentUid
+  const uid = getSessionUid()
   const user = uid ? store.get('users', uid) : undefined
   if (!user) throw new FunctionsError('unauthenticated', 'Please sign in again.')
   if (!user.isActive) throw new FunctionsError('permission-denied', 'This account has been deactivated.')

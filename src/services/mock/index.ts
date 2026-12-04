@@ -11,7 +11,7 @@ export async function createMockServices(): Promise<Services> {
   await startMockBackend()
   startWorker()
   // Debug handle for development only (never in production builds)
-  if (import.meta.env.DEV) Object.assign(window, { __comrade: { store } })
+  if (import.meta.env.DEV) Object.assign(window, { __flare: { store } })
   return {
     auth: mockAuth,
     directory: mockDirectory,

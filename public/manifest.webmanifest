@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Comrade · Kisii University",
-  "short_name": "Comrade",
-  "description": "Official Kisii University notices for students and staff, with SMS fallback when you're offline.",
+  "name": "Flare · Kisii University",
+  "short_name": "Flare",
+  "description": "Every Kisii University notice lands, even offline. In-app first, SMS if your device doesn't confirm.",
   "start_url": "./home?source=app",
   "scope": "./",
   "display": "standalone",

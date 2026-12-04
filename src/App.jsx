@@ -12,6 +12,7 @@ import { ErrorBoundary } from '@/components/common'
 import { AuthProvider } from '@/features/auth/AuthProvider'
 import { ForbiddenPage, FullPageLoader, NotFoundPage, RequireAuth, RequirePermission } from '@/features/auth/guards'
 import { LoginPage } from '@/features/auth/LoginPage'
+import { SignupPage } from '@/features/auth/SignupPage'
 import './App.css'
 
 // Route-level code splitting keeps the first load small on mobile data
@@ -62,7 +63,7 @@ function App() {
         persistOptions={{
           persister: idbPersister,
           maxAge: 24 * 60 * 60_000,
-          buster: 'comrade-v1',
+          buster: 'flare-v1',
           dehydrateOptions: { shouldDehydrateQuery: (q) => q.state.status === 'success' && PERSISTED_KEYS.includes(String(q.queryKey[0])) },
         }}
       >
@@ -73,6 +74,7 @@ function App() {
               <Routes>
                 <Route path="/" element={<Navigate to="/login" replace />} />
                 <Route path="/login" element={<LoginPage />} />
+                <Route path="/signup" element={<SignupPage />} />
                 <Route element={<RequireAuth />}>
                   <Route element={<Suspense fallback={<FullPageLoader />}><AppShell /></Suspense>}>
                     <Route path="/home" element={<HomePage />} />

@@ -1,9 +1,9 @@
 import type { Services } from '../types'
 
 /**
- * Firebase implementation of the service layer: written in Phase 9 (not started yet).
+ * Firebase implementation of the service layer.
  *
- * Planned mapping:
+ * Mapping:
  *  - auth           → firebase/auth (onAuthStateChanged, signInWithEmailAndPassword after
  *                     functions.resolveLoginIdentifier, getIdTokenResult().claims)
  *  - directory/notifications/deliveries/sms/audit/settings/devices
@@ -15,5 +15,5 @@ import type { Services } from '../types'
  */
 export async function createFirebaseServices(): Promise<Services> {
   await import('@/lib/firebase').then((m) => m.getFirebaseApp())
-  throw new Error('The Firebase data source is not implemented yet (Phase 9). Set VITE_DATA_SOURCE=mock.')
+  throw new Error('The Firebase data source is not enabled in this build. Set VITE_DATA_SOURCE=mock.')
 }

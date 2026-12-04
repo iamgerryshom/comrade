@@ -18,9 +18,9 @@ type Msg =
   | { type: 'snapshot'; from: string; to: string; data: Dataset }
 
 export const TAB_ID = Math.random().toString(36).slice(2, 10)
-const CHANNEL = 'comrade-mock-store'
-const KEEP_KEY = 'comrade.keepDemoData'
-const SNAPSHOT_KEY = 'comrade.snapshot'
+const CHANNEL = 'flare-mock-store'
+const KEEP_KEY = 'flare.keepDemoData'
+const SNAPSHOT_KEY = 'flare.snapshot'
 
 let channel: BroadcastChannel | null = null
 let saveTimer: ReturnType<typeof setTimeout> | undefined
@@ -66,12 +66,12 @@ function schedulePersist() {
   saveTimer = setTimeout(() => void set(SNAPSHOT_KEY, store.snapshot()), 800)
 }
 
-/** Is another Comrade tab open? (It holds the worker lock.) Unknown → assume maybe. */
+/** Is another Flare tab open? (It holds the worker lock.) Unknown → assume maybe. */
 async function otherTabsOpen(): Promise<boolean | null> {
   try {
     if (!navigator.locks?.query) return null
     const state = await navigator.locks.query()
-    return [...(state.held ?? []), ...(state.pending ?? [])].some((l) => l.name === 'comrade-worker')
+    return [...(state.held ?? []), ...(state.pending ?? [])].some((l) => l.name === 'flare-worker')
   } catch {
     return null
   }

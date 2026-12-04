@@ -1,10 +1,10 @@
 import { expect, test, type Page } from '@playwright/test'
 
 /**
- * The core promise of Comrade, end to end, with three tabs in one browser:
+ * The core promise of Flare, end to end, with three tabs in one browser:
  *  - a lecturer sends a notice to COMP 210
  *  - student A (online) confirms receipt → "Delivered"
- *  - student B ("Simulate offline") doesn't → exactly one SMS after the (8 s) timeout
+ *  - student B ("Offline mode") doesn't → exactly one SMS after the (8 s) timeout
  */
 
 async function demoLogin(page: Page, key: string) {
@@ -16,13 +16,13 @@ async function demoLogin(page: Page, key: string) {
 async function simulateOffline(page: Page) {
   await expect(page.getByRole('button', { name: 'Account menu' })).toBeVisible()
   if ((page.viewportSize()?.width ?? 0) >= 640) {
-    await page.getByRole('switch', { name: 'Simulate offline' }).click()
+    await page.getByRole('switch', { name: 'Offline mode' }).click()
   } else {
     await page.getByRole('button', { name: 'Account menu' }).click()
-    await page.getByRole('menuitem', { name: /Simulate offline/ }).click()
+    await page.getByRole('menuitem', { name: /Offline mode/ }).click()
     await page.keyboard.press('Escape')
   }
-  await expect(page.getByText(/Simulating offline/)).toBeVisible()
+  await expect(page.getByText(/Offline mode is on/)).toBeVisible()
 }
 
 test('lecturer → unit: online student DELIVERED, offline student gets exactly one SMS', async ({ context }) => {
@@ -66,7 +66,7 @@ test('lecturer → unit: online student DELIVERED, offline student gets exactly 
   await studentB.goto('/demo/sms?uid=u_student2')
   const bubbles = studentB.getByTestId('sms-bubble').filter({ hasText: title.slice(0, 20) })
   await expect(bubbles).toHaveCount(1, { timeout: 10_000 })
-  await expect(bubbles.first()).toContainText('[COMRADE-KSU] ACADEMIC:')
+  await expect(bubbles.first()).toContainText('[FLARE-KSU] ACADEMIC:')
   await expect(bubbles.first()).toContainText('From: Lecturer COMP210')
 
   // Wait a few more worker ticks: still exactly one

@@ -30,11 +30,11 @@ export interface SmsInput {
 }
 
 /**
- * `[COMRADE-KSU] {CATEGORY}: {title}. {short body}. From: {sender}. Ref:{code}`, ≤160 chars.
+ * `[FLARE-KSU] {CATEGORY}: {title}. {short body}. From: {sender}. Ref:{code}`, ≤160 chars.
  * The body is shortened first, then the title. The prefix, sender and Ref are always kept.
  */
 export function buildSmsText(i: SmsInput): string {
-  const prefix = `[${i.senderId ?? 'COMRADE-KSU'}] ${i.category}: `
+  const prefix = `[${i.senderId ?? 'FLARE-KSU'}] ${i.category}: `
   const suffix = ` From: ${clean(i.senderLabel).slice(0, 30)}. Ref:${i.shortCode}`
   const title = clean(i.title)
   const body = clean(i.body)

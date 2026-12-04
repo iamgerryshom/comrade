@@ -20,7 +20,7 @@ function useIsWorker() {
   )
 }
 
-/** Floating demo tools (VITE_DEMO_MODE=true only). */
+/** Floating test tools (VITE_DEMO_MODE=true only). */
 export function DemoPanel() {
   const demo = getServices().demo
   const { profile, signIn, signOut } = useAuth()
@@ -50,18 +50,18 @@ export function DemoPanel() {
       <PopoverTrigger asChild>
         <button
           className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-3 z-40 inline-flex size-11 items-center justify-center gap-2 rounded-full border border-gold/60 bg-gold text-sm font-semibold text-gold-foreground shadow-lg hover:brightness-105 sm:bottom-5 sm:right-4 sm:w-auto sm:px-4"
-          aria-label="Open demo panel"
+          aria-label="Open test tools"
         >
           <FlaskConical className="size-4" aria-hidden />
-          <span className="hidden sm:inline">Demo</span>
+          <span className="hidden sm:inline">Tools</span>
         </button>
       </PopoverTrigger>
       <PopoverContent side="top" align="end" className="max-h-[75dvh] w-[min(22rem,calc(100vw-2rem))] overflow-y-auto p-0">
         <div className="border-b p-4">
-          <p className="font-semibold">Demo panel</p>
+          <p className="font-semibold">Test tools</p>
           <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
             <Cpu className="size-3.5" aria-hidden />
-            {isWorker ? 'This tab runs the delivery worker (mock server).' : 'Another tab runs the delivery worker.'}
+            {isWorker ? 'This tab runs the delivery worker.' : 'Another tab runs the delivery worker.'}
           </p>
         </div>
 
@@ -89,7 +89,7 @@ export function DemoPanel() {
           {profile?.userType === 'STUDENT' && (
             <label className="flex items-center justify-between gap-3 rounded-lg border p-3 text-sm">
               <span className="flex items-center gap-2">
-                <WifiOff className="size-4 text-muted-foreground" /> Simulate offline (this tab)
+                <WifiOff className="size-4 text-muted-foreground" /> Offline mode (this tab)
               </span>
               <Switch checked={sim} onCheckedChange={setSim} />
             </label>
@@ -117,7 +117,7 @@ export function DemoPanel() {
           <div className="flex flex-col gap-1.5">
             <Button variant="outline" size="sm" asChild className="justify-start">
               <Link to="/demo/sms">
-                <Smartphone /> Open Mock SMS inbox
+                <Smartphone /> Open SMS inbox
               </Link>
             </Button>
             <Button variant="outline" size="sm" asChild className="justify-start">
@@ -130,7 +130,7 @@ export function DemoPanel() {
           <Separator />
 
           <label className="flex items-center justify-between gap-3 text-sm">
-            <span>Keep demo data after refresh</span>
+            <span>Keep data after refresh</span>
             <Switch
               checked={keep}
               onCheckedChange={(v) => {
@@ -145,15 +145,15 @@ export function DemoPanel() {
             className={cn('w-full text-destructive hover:text-destructive')}
             loading={busy === 'reset'}
             onClick={() => {
-              if (!confirm('Reset all demo data in every open tab?')) return
+              if (!confirm('Reset all data in every open tab?')) return
               setBusy('reset')
               void demo.resetData().then(() => {
                 setBusy(null)
-                toast.success('Demo data reset')
+                toast.success('Data reset')
               })
             }}
           >
-            <RotateCcw /> Reset demo data
+            <RotateCcw /> Reset data
           </Button>
         </div>
       </PopoverContent>

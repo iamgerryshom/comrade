@@ -1,0 +1,28 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "comrade-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-20",
+  "compatibility_flags": ["nodejs_compat"],
+  "durable_objects": {
+    "bindings": [{ "name": "BACKEND", "class_name": "Backend" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Backend"] }],
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "comrade-attachments" }],
+  "vars": {
+    // Firebase project used only for sign-in. The web API key is public by design.
+    "FIREBASE_PROJECT_ID": "comrade-ksu",
+    "FIREBASE_API_KEY": "AIzaSyBtZ_mGRV13lv8v21y2jQl8tBdDeY5vERc",
+    // Sites allowed to call the API (comma-separated)
+    "ALLOWED_ORIGINS": "https://comrade-app.vercel.app,https://comrade-*-iamgerryshom-4555s-projects.vercel.app,http://localhost:5173,http://localhost:4173",
+    // Emails that become Super Admin on first start (comma-separated)
+    "ADMIN_EMAILS": "itswidescopedata@gmail.com",
+    // HostPinnacle approved sender ID
+    "SMS_SENDER_ID": "SCOPE DATA",
+    // "true" = HostPinnacle accepts the request but delivers nothing (no cost). Set to "false" to go live.
+    "SMS_TEST_MODE": "true"
+  }
+  // Secrets (set with: npx wrangler secret put <NAME>):
+  //   HOSTPINNACLE_API_KEY  HostPinnacle API key
+  //   HOOK_SECRET           random string in the delivery-report webhook URL
+}

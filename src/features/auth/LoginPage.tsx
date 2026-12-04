@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Navigate, useLocation, useNavigate } from 'react-router'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -81,8 +81,8 @@ export function LoginPage() {
         <m.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
           <Card>
             <CardHeader>
-              <CardTitle className="text-xl">Sign in to Comrade</CardTitle>
-              <CardDescription>Never miss a class update, even offline. Use your university email, admission number or staff number.</CardDescription>
+              <CardTitle className="text-xl">Sign in to Flare</CardTitle>
+              <CardDescription>Every notice lands, even offline. Use your university email, admission number or staff number.</CardDescription>
             </CardHeader>
             <CardContent>
               <form onSubmit={handleSubmit(submit)} className="space-y-4" noValidate>
@@ -105,6 +105,12 @@ export function LoginPage() {
                   <KeyRound /> Sign in
                 </Button>
                 <p className="text-center text-xs text-muted-foreground">You stay signed in on this tab until you sign out.</p>
+                <p className="border-t pt-4 text-center text-sm text-muted-foreground">
+                  New student?{' '}
+                  <Link to="/signup" state={location.state} className="font-medium text-primary underline-offset-4 hover:underline" data-testid="signup-link">
+                    Create an account
+                  </Link>
+                </p>
               </form>
             </CardContent>
           </Card>
@@ -115,7 +121,7 @@ export function LoginPage() {
             <Card className="border-gold/40">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <UserRound className="size-4 text-gold-foreground dark:text-gold" /> Demo accounts
+                  <UserRound className="size-4 text-gold-foreground dark:text-gold" /> Quick sign-in
                 </CardTitle>
                 <CardDescription>
                   One tap to sign in. Shared password: <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-foreground">{DEMO_PASSWORD}</code>. Tip: open a second tab and sign in as a student to watch notices arrive.

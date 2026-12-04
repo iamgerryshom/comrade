@@ -24,7 +24,7 @@ export function SmsLogsPage() {
   const cost = (data ?? []).reduce((a, s) => a + s.costKes, 0)
   return (
     <div>
-      <PageHeader title="SMS logs" icon={MessageSquareText} description="Every SMS sent by the fallback engine. Africa's Talking in production; mock provider now." />
+      <PageHeader title="SMS logs" icon={MessageSquareText} description="Every SMS sent by the fallback engine. Sent through Africa's Talking." />
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard label="Messages" value={(data ?? []).length.toLocaleString()} icon={MessageSquareText} tone="purple" />
         <StatCard label="Delivered" value={(data ?? []).filter((s) => s.status === 'DELIVERED').length.toLocaleString()} icon={MessageSquareText} tone="green" />

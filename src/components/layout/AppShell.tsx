@@ -115,7 +115,7 @@ function Sidebar({ collapsed, setCollapsed }: { collapsed: boolean; setCollapsed
   return (
     <aside className={cn('fixed inset-y-0 left-0 z-30 hidden flex-col border-r bg-sidebar transition-[width] duration-200 lg:flex', collapsed ? 'w-[72px]' : 'w-64')}>
       <div className={cn('flex h-16 items-center gap-2 px-4', collapsed && 'justify-center px-0')}>
-        <Link to="/home" aria-label="Comrade home">
+        <Link to="/home" aria-label="Flare home">
           <Logo compact={collapsed} />
         </Link>
       </div>
@@ -224,7 +224,7 @@ function TopBar({ onMenu, onSearch }: { onMenu: () => void; onSearch: () => void
           <Button variant="ghost" size="icon" className="lg:hidden" onClick={onMenu} aria-label="Open menu">
             <Menu className="size-5" />
           </Button>
-          <Link to="/home" className="lg:hidden" aria-label="Comrade home">
+          <Link to="/home" className="lg:hidden" aria-label="Flare home">
             <Logo compact className="sm:hidden" />
             <Logo className="hidden sm:flex" />
           </Link>
@@ -234,7 +234,7 @@ function TopBar({ onMenu, onSearch }: { onMenu: () => void; onSearch: () => void
         <Button variant="ghost" size="icon" className="lg:hidden" onClick={onMenu} aria-label="Open menu">
           <Menu className="size-5" />
         </Button>
-        <Link to="/home" className="lg:hidden" aria-label="Comrade home">
+        <Link to="/home" className="lg:hidden" aria-label="Flare home">
           <Logo />
         </Link>
       </span>
@@ -255,14 +255,14 @@ function TopBar({ onMenu, onSearch }: { onMenu: () => void; onSearch: () => void
         </Button>
 
         {env.demoMode && isStudent && (
-          <label className="hidden items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs font-medium sm:flex" title="Demo: this device stops confirming receipt, so the SMS fallback kicks in">
+          <label className="hidden items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs font-medium sm:flex" title="This device stops confirming receipt, so the SMS fallback kicks in">
             <WifiOff className="size-3.5 text-muted-foreground" aria-hidden />
-            Simulate offline
-            <Switch checked={sim} onCheckedChange={setSim} aria-label="Simulate offline" className="h-5 w-9 [&>span]:size-4 [&>span]:data-[state=checked]:translate-x-4" />
+            Offline mode
+            <Switch checked={sim} onCheckedChange={setSim} aria-label="Offline mode" className="h-5 w-9 [&>span]:size-4 [&>span]:data-[state=checked]:translate-x-4" />
           </label>
         )}
 
-        <Tooltip content={online ? 'Online' : simulated ? 'Offline (simulated)' : 'Offline'}>
+        <Tooltip content={online ? 'Online' : simulated ? 'Offline mode on' : 'Offline'}>
           <span className={cn('inline-flex size-9 items-center justify-center rounded-lg', online ? 'text-green-600 dark:text-green-400' : 'text-amber-600')} role="status" aria-label={online ? 'Online' : 'Offline'}>
             {online ? <Wifi className="size-[18px]" /> : <WifiOff className="size-[18px]" />}
           </span>
@@ -298,12 +298,12 @@ function TopBar({ onMenu, onSearch }: { onMenu: () => void; onSearch: () => void
             </DropdownMenuItem>
             {install.available && (
               <DropdownMenuItem onSelect={() => void install.install()}>
-                <Download /> Install Comrade app
+                <Download /> Install Flare app
               </DropdownMenuItem>
             )}
             {env.demoMode && isStudent && (
               <DropdownMenuItem className="sm:hidden" onSelect={(e) => { e.preventDefault(); setSim(!sim) }}>
-                <WifiOff /> Simulate offline: {sim ? 'on' : 'off'}
+                <WifiOff /> Offline mode: {sim ? 'on' : 'off'}
               </DropdownMenuItem>
             )}
             <DropdownMenuSeparator />
@@ -336,7 +336,7 @@ function OfflineBanner() {
           <div className="flex items-start gap-2 px-4 py-2 text-sm sm:items-center lg:px-6">
             <WifiOff className="mt-0.5 size-4 shrink-0 sm:mt-0" aria-hidden />
             <p>
-              <span className="font-medium">{simulated ? 'Simulating offline. ' : "You're offline. "}</span>
+              <span className="font-medium">{simulated ? 'Offline mode is on. ' : "You're offline. "}</span>
               {simulated ? "This device won't confirm new notices, so they'll reach you by SMS." : 'Showing saved notices. Urgent notices still reach you by SMS.'}
             </p>
           </div>
@@ -347,7 +347,7 @@ function OfflineBanner() {
 }
 
 export function AppShell() {
-  const [collapsed, setCollapsed] = useState(() => localStorage.getItem('comrade.sidebar') === 'collapsed')
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem('flare.sidebar') === 'collapsed')
   const [menuOpen, setMenuOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
   const items = useNavItems()
@@ -359,7 +359,7 @@ export function AppShell() {
   const enter = tabletUp ? { opacity: 0, y: 6 } : navType === 'POP' ? { opacity: 0, x: -28 } : isDetail ? { opacity: 0, x: 28 } : { opacity: 0 }
   const setCol = (v: boolean) => {
     setCollapsed(v)
-    localStorage.setItem('comrade.sidebar', v ? 'collapsed' : 'open')
+    localStorage.setItem('flare.sidebar', v ? 'collapsed' : 'open')
   }
   return (
     <div className="min-h-dvh">
@@ -388,7 +388,7 @@ export function AppShell() {
         <DialogContent title="Menu" side="left" className="bg-sidebar">
           <NavList items={items} onNavigate={() => setMenuOpen(false)} />
           <Separator className="my-4" />
-          <p className="px-3 text-xs text-muted-foreground">Comrade · Kisii University</p>
+          <p className="px-3 text-xs text-muted-foreground">Flare · Kisii University</p>
         </DialogContent>
       </Dialog>
       <CommandPalette open={searchOpen} setOpen={setSearchOpen} items={items} />

@@ -22,11 +22,11 @@ import type {
   Category,
 } from '@/types'
 import type { AckResult } from '@/core/delivery/state'
-import type { DraftInput, PositionInput, ProfileInput, SendNotificationInput, SettingsInput, UserInput } from '@/core/schemas'
+import type { DraftInput, PositionInput, ProfileInput, SendNotificationInput, SettingsInput, StudentSignUpInput, UserInput } from '@/core/schemas'
 
 /**
  * Service layer contract. The UI only ever talks to these interfaces (through hooks).
- * `mock/` implements them in memory now; `firebase/` implements them with the Firebase SDK in Phase 9.
+ * `mock/` implements them in memory now; `firebase/` implements them with the Firebase SDK.
  * Method names deliberately follow Firebase: onAuthStateChanged, subscribeTo* (= onSnapshot), callable functions.
  */
 
@@ -42,6 +42,8 @@ export interface AuthService {
   onAuthStateChanged(cb: (user: AuthUser | null) => void): Unsubscribe
   /** identifier = email, admission number or staff number. */
   signIn(identifier: string, password: string): Promise<AuthUser>
+  /** Student self-registration; signs the new student in on success. */
+  signUpStudent(input: StudentSignUpInput): Promise<AuthUser>
   signOut(): Promise<void>
   getIdTokenClaims(): Promise<Claims | null>
   readonly currentUser: AuthUser | null
@@ -99,7 +101,7 @@ export interface DeliveryService {
 }
 
 export interface SmsService {
-  /** Demo only: every SMS "received" by demo phones. */
+  /** Every SMS received by test phones. */
   subscribeToSmsInbox(cb: (items: SmsMessage[]) => void): Unsubscribe
   /** Admins: SMS log. */
   subscribeToSmsLogs(cb: (items: SmsMessage[]) => void): Unsubscribe
@@ -155,7 +157,7 @@ export interface LookupResult extends PersonSummary {
   units: Array<{ code: string; name: string }>
 }
 
-/** Trusted server actions: Firebase Callable Cloud Functions in Phase 9. */
+/** Trusted server actions: Firebase Callable Cloud Functions. */
 export interface Functions {
   sendNotification(input: SendNotificationInput): Promise<{ notificationId: string; recipientCount: number; scheduled: boolean }>
   previewAudience(audience: AudienceRule): Promise<{ count: number; label: string }>

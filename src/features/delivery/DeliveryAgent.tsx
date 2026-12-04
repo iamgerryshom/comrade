@@ -14,7 +14,7 @@ import { useAuth } from '@/features/auth/AuthProvider'
  * device really got it and cancels the SMS fallback. Then it shows a toast and a system
  * notification, and updates the unread badge.
  *
- * While "Simulate offline" is on, the inbox subscription is paused, so nothing arrives and nothing
+ * While "Offline mode" is on, the inbox subscription is paused, so nothing arrives and nothing
  * is ACKed. When the device comes back online it catches up: late ACKs become DELIVERED_AFTER_SMS.
  */
 export function DeliveryAgent() {

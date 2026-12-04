@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { getServices, initServices, servicesReady, type AuthUser } from '@/services'
 import { can as canCore, isStudentLeader, type Action, type Principal } from '@/core/permissions'
 import type { HierarchyLookup } from '@/core/hierarchy'
+import type { StudentSignUpInput } from '@/core/schemas'
 import type { Claims, Scope, User } from '@/types'
 import { useHierarchyIndex } from '@/hooks/data'
 
@@ -15,6 +16,7 @@ interface AuthState {
 
 interface AuthContextValue extends AuthState {
   signIn: (identifier: string, password: string) => Promise<void>
+  signUpStudent: (input: StudentSignUpInput) => Promise<void>
   signOut: () => Promise<void>
   principal: Principal | null
   /** UI-only check (hide what the user can't use). The service layer enforces the real rules. */
@@ -72,6 +74,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await (await initServices()).auth.signIn(identifier, password)
   }, [])
 
+  const signUpStudent = useCallback(async (input: StudentSignUpInput) => {
+    await (await initServices()).auth.signUpStudent(input)
+  }, [])
+
   const signOut = useCallback(async () => {
     await getServices().auth.signOut()
     qc.clear()
@@ -100,6 +106,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value: AuthContextValue = {
     ...state,
     signIn,
+    signUpStudent,
     signOut,
     principal,
     can,

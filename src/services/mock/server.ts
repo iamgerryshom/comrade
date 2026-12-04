@@ -8,7 +8,7 @@ import { store } from './store'
 
 /**
  * Server-side logic of the mock backend: fan-out, the SMS fallback worker, scheduled sends,
- * SMS delivery reports and notification counters. In Phase 9 these become Cloud Functions
+ * SMS delivery reports and notification counters. In Firebase mode these run as Cloud Functions
  * (sendNotification fan-out, checkDelivery Cloud Task, scheduled safety net, AT webhook, onWrite trigger).
  */
 
@@ -110,13 +110,17 @@ function processScheduled(now: Date) {
 }
 
 let running = false
-export async function workerTick(now = new Date()) {
+/**
+ * One pass of the background worker. The Cloudflare backend passes the real SMS provider and
+ * turns off the simulated delivery reports (real ones arrive through the provider's webhook).
+ */
+export async function workerTick(now = new Date(), provider: SmsProvider = mockSmsProvider, simulateReports = true) {
   if (running) return
   running = true
   try {
     processScheduled(now)
-    const report = await runFallbackCheck(repo, mockSmsProvider, now, { senderId: settings().smsSenderId })
-    processSmsReports(now)
+    const report = await runFallbackCheck(repo, provider, now, { senderId: settings().smsSenderId })
+    if (simulateReports) processSmsReports(now)
     const touched = new Set(
       [...report.sent, ...report.skipped, ...report.failed, ...report.retrying].map((id) => store.get('deliveries', id)?.notificationId),
     )
@@ -145,13 +149,18 @@ export const workerState = {
  * Elect one tab as the "server" with the Web Locks API. The lock is held until the tab closes,
  * then the next waiting tab takes over.
  */
-export function startWorker() {
-  store.subscribe((changes) => {
-    if (!isWorker) return
+/** Track notifications whose deliveries changed, so the next tick recomputes their counters. */
+export function watchDeliveryChanges(isActive: () => boolean = () => true) {
+  return store.subscribe((changes) => {
+    if (!isActive()) return
     for (const c of changes) {
       if (c.col === 'deliveries' && c.doc) dirty.add((c.doc as { notificationId: string }).notificationId)
     }
   })
+}
+
+export function startWorker() {
+  watchDeliveryChanges(() => isWorker)
   const run = () =>
     new Promise<void>(() => {
       isWorker = true
@@ -159,7 +168,7 @@ export function startWorker() {
       setInterval(() => void workerTick(), 2000)
     })
   if (typeof navigator !== 'undefined' && navigator.locks?.request) {
-    void navigator.locks.request('comrade-worker', run)
+    void navigator.locks.request('flare-worker', run)
   } else {
     void run()
   }

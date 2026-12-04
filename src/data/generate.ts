@@ -35,7 +35,7 @@ import { COMMON_UNITS, COURSE_TEMPLATES, courseSubject, DEPT_CATALOG } from './u
 
 /**
  * Builds the complete demo dataset from `kisii-structure.json`. Deterministic for a given seed.
- * The output is keyed by Firestore collection name, so the Phase 9 seed script can upload it as-is
+ * The output is keyed by Firestore collection name, so the seed script can upload it as-is
  * (and create Firebase Auth users from `users`).
  */
 
@@ -126,7 +126,7 @@ export function generateDataset(structure: KisiiStructure, opts: GenerateOptions
         id: 'app',
         ackTimeoutSeconds,
         rateLimits: { CLASS_REP: 10, FACULTY_REP: 15, SCHOOL_REP: 20, STUDENT_PRESIDENT: 30, STUDENT_OFFICIAL: 5 },
-        smsSenderId: 'COMRADE-KSU',
+        smsSenderId: 'FLARE-KSU',
         smsCostKes: 0.8,
         updatedAt: created,
       },

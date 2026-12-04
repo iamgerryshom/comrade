@@ -45,7 +45,7 @@ export function SettingsPage() {
             <CardTitle className="flex items-center gap-2">
               <Timer className="size-4" /> Delivery
             </CardTitle>
-            <CardDescription>How long to wait for a device to confirm before falling back to SMS. Use a short value (e.g. 15s) for demos.</CardDescription>
+            <CardDescription>How long to wait for a device to confirm before falling back to SMS. Use a short value (e.g. 15s) for testing.</CardDescription>
           </CardHeader>
           <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-2">
@@ -104,14 +104,14 @@ export function SettingsPage() {
         <Card className="mt-6 border-gold/40">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <FlaskConical className="size-4" /> Demo options
+              <FlaskConical className="size-4" /> Test options
             </CardTitle>
-            <CardDescription>Only in demo mode (VITE_DEMO_MODE=true).</CardDescription>
+            <CardDescription>Available when test tools are enabled (VITE_DEMO_MODE=true).</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <label className="flex items-center justify-between gap-4 text-sm">
               <span>
-                <span className="font-medium">Keep demo data after refresh</span>
+                <span className="font-medium">Keep data after refresh</span>
                 <span className="block text-muted-foreground">Saves a snapshot in this browser (IndexedDB). Off = fresh data on every load.</span>
               </span>
               <Switch
@@ -126,10 +126,10 @@ export function SettingsPage() {
               variant="outline"
               className="text-destructive hover:text-destructive"
               onClick={() => {
-                if (confirm('Reset all demo data in every open tab?')) void demo.resetData().then(() => toast.success('Demo data reset'))
+                if (confirm('Reset all data in every open tab?')) void demo.resetData().then(() => toast.success('Data reset'))
               }}
             >
-              <RotateCcw /> Reset demo data
+              <RotateCcw /> Reset data
             </Button>
           </CardContent>
         </Card>

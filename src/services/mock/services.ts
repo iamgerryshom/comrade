@@ -18,7 +18,7 @@ import {
   type Unsubscribe,
 } from '../types'
 import { mockFunctions } from './functions'
-import { fakeDelayMs, delay, getSessionUid, newId, principalOf, requireAuth } from './session'
+import { fakeDelayMs, delay, getSessionUid, isServerSession, newId, principalOf, requireAuth, runAs } from './session'
 import { store } from './store'
 import { isKeepDataEnabled, resetDemoData, setKeepData } from './sync'
 import { workerState } from './server'
@@ -31,8 +31,11 @@ import { workerState } from './server'
 /** onSnapshot-like live query: first result after a fake network delay, then on every relevant change. */
 function live<T>(cols: CollectionName[], compute: () => T, cb: (v: T) => void, paused?: () => boolean): Unsubscribe {
   let active = true
+  // On the server, recomputes are triggered by other users' writes: keep computing as the subscriber.
+  const subscriber = isServerSession() ? getSessionUid() : undefined
+  const run = () => (subscriber === undefined ? compute() : runAs(subscriber, compute))
   const emit = () => {
-    if (active && !paused?.()) cb(compute())
+    if (active && !paused?.()) cb(run())
   }
   const t = setTimeout(emit, fakeDelayMs())
   const off = store.subscribe((changes, origin) => {
@@ -55,7 +58,7 @@ const isAdmin = () => {
 
 // ───────── Demo controls (simulate offline etc.) ─────────
 
-const OFFLINE_KEY = 'comrade.simulateOffline'
+const OFFLINE_KEY = 'flare.simulateOffline'
 let simulateOffline = typeof sessionStorage !== 'undefined' && sessionStorage.getItem(OFFLINE_KEY) === '1'
 const offlineListeners = new Set<(on: boolean) => void>()
 
@@ -277,8 +280,8 @@ export const mockNotifications: NotificationService = {
 
   async uploadAttachment(file) {
     requireAuth()
-    if (file.size > 2 * 1024 * 1024) throw new FunctionsError('invalid-argument', 'Demo uploads are limited to 2 MB.')
-    // Data URL so the attachment works in every tab (Firebase Storage URL in Phase 9)
+    if (file.size > 2 * 1024 * 1024) throw new FunctionsError('invalid-argument', 'Attachments are limited to 2 MB.')
+    // Data URL so the attachment works in every tab (Firebase Storage URL in Firebase mode)
     const url = await new Promise<string>((resolve, reject) => {
       const r = new FileReader()
       r.onload = () => resolve(String(r.result))
@@ -358,7 +361,7 @@ export const mockSettings: SettingsService = {
 
 // ───────── Devices ─────────
 
-const DEVICE_KEY = 'comrade.deviceId'
+const DEVICE_KEY = 'flare.deviceId'
 function browserName() {
   if (typeof navigator === 'undefined') return 'Browser'
   const ua = navigator.userAgent

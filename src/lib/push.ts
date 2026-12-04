@@ -35,7 +35,7 @@ export async function showSystemNotification(n: { notificationId: string; delive
 
 /** Unread count on the tab title and (where supported) the app badge. */
 export function setUnreadBadge(count: number) {
-  const base = 'Comrade'
+  const base = 'Flare'
   document.title = count > 0 ? `(${count > 99 ? '99+' : count}) ${base}` : base
   const nav = navigator as Navigator & { setAppBadge?: (n?: number) => Promise<void>; clearAppBadge?: () => Promise<void> }
   if (count > 0) nav.setAppBadge?.(count).catch(() => undefined)

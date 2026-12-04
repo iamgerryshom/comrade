@@ -1,4 +1,4 @@
-/** Fake Kenyan-style names for demo people. Any resemblance to real people is coincidental. */
+/** Generated Kenyan-style names for seed data. Any resemblance to real people is coincidental. */
 export const FIRST_NAMES_F = [
   'Mercy', 'Faith', 'Brenda', 'Sharon', 'Cynthia', 'Diana', 'Joy', 'Linet', 'Vivian', 'Purity',
   'Ruth', 'Esther', 'Grace', 'Caroline', 'Naomi', 'Edith', 'Beatrice', 'Lilian', 'Winnie', 'Agnes',

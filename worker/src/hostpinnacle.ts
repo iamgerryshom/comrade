@@ -1,0 +1,44 @@
+import type { SmsProvider } from '@/core/delivery/engine'
+import type { Env } from './env'
+
+/**
+ * HostPinnacle SMS (smsportal.hostpinnacle.co.ke), "Send SMS Batch" API with sendMethod=quick.
+ * Auth: API key in the `apikey` header. Numbers go without "+", e.g. 254712345678.
+ * Success reply (output=json): {"status":"success","transactionId":"…","statusCode":"200","reason":"success"}.
+ * Anything else is treated as a failure, so the engine retries and finally marks SMS_FAILED.
+ */
+const SEND_URL = 'https://smsportal.hostpinnacle.co.ke/SMSApi/send'
+
+export function hostPinnacle(env: Env, costKes: () => number): SmsProvider {
+  return {
+    async send(to, text, senderId) {
+      if (!env.HOSTPINNACLE_API_KEY) throw new Error('SMS is not configured: HOSTPINNACLE_API_KEY is missing.')
+      const body = new URLSearchParams({
+        sendMethod: 'quick',
+        mobile: to.replace(/^\+/, ''),
+        msg: text,
+        senderid: senderId,
+        msgType: 'text',
+        duplicatecheck: 'true',
+        output: 'json',
+      })
+      if (env.SMS_TEST_MODE !== 'false') body.set('testMessage', 'true')
+      const res = await fetch(SEND_URL, {
+        method: 'POST',
+        headers: { apikey: env.HOSTPINNACLE_API_KEY, 'content-type': 'application/x-www-form-urlencoded', 'cache-control': 'no-cache' },
+        body,
+      })
+      const raw = await res.text()
+      let data: { status?: string; transactionId?: string | number; reason?: string; statusCode?: string | number }
+      try {
+        data = JSON.parse(raw)
+      } catch {
+        throw new Error(`HostPinnacle replied with HTTP ${res.status}: ${raw.slice(0, 120)}`)
+      }
+      if (String(data.status ?? '').toLowerCase() !== 'success') {
+        throw new Error(`HostPinnacle: ${data.reason ?? data.status ?? `HTTP ${res.status}`}`)
+      }
+      return { providerMessageId: String(data.transactionId ?? ''), costKes: costKes() }
+    },
+  }
+}

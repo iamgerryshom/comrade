@@ -1,15 +1,17 @@
-# Comrade · Kisii University notifications
+# Flare · Kisii University notifications
 
-Comrade is a mobile-first **installable web app** (and responsive website) that delivers official notices to Kisii University students and staff. **Its key feature: notices reach students even when they're offline.** The site sends the notice in-app (push) and waits for the student's device to confirm receipt (an **ACK**). If no ACK arrives within 60 seconds, Comrade sends an SMS with the key details.
+> **Every notice lands, even offline.**
 
-This build is **demo-ready and runs entirely on in-memory dummy data**: there is no backend server and no Firebase project yet. Everything sits behind a service layer that switches to Firebase with one environment variable (Phase 9).
+Flare is a mobile-first **installable web app** (and responsive website) that delivers official notices to Kisii University students and staff. **Its key feature: notices reach students even when they're offline.** The site sends the notice in-app (push) and waits for the student's device to confirm receipt (an **ACK**). If no ACK arrives within 60 seconds, Flare sends an SMS with the key details.
+
+The app runs on a built-in in-memory backend seeded with realistic Kisii University data, so it works with no server or accounts. Everything sits behind a service layer that switches to Firebase with one environment variable.
 
 ---
 
 ## Contents
 
 1. [Quick start](#quick-start)
-2. [Demo walkthrough](#demo-walkthrough)
+2. [Walkthrough](#walkthrough)
 3. [Architecture](#architecture)
 4. [Roles & permissions](#roles--permissions)
 5. [Delivery engine & SMS fallback](#delivery-engine--sms-fallback)
@@ -17,7 +19,7 @@ This build is **demo-ready and runs entirely on in-memory dummy data**: there is
 7. [Installable app (mobile-first) & browser features](#installable-app-mobile-first--browser-features)
 8. [Testing & quality](#testing--quality)
 9. [Environment variables](#environment-variables)
-10. [Phase 9: Firebase hookup](#phase-9-firebase-hookup)
+10. [Firebase backend](#firebase-backend)
 11. [Assumptions](#assumptions)
 12. [Data sources](#data-sources)
 
@@ -32,11 +34,11 @@ npm run dev          # http://localhost:5173 (opens the login page)
 
 You don't need a Firebase project, an SMS provider or any other account.
 
-**Demo password (every account): `comrade123`**
+**Password (every seeded account): `flare123`**
 
-Sign in with one tap from the **Demo accounts** panel on the login page, or type an email, admission number or staff number with the password.
+Sign in with one tap from the **Quick sign-in** panel on the login page, or type an email, admission number or staff number with the password.
 
-| Demo account | Email | What they can do |
+| Account | Email | What they can do |
 |---|---|---|
 | Super Admin | `superadmin@demo.kisiiuniversity.ac.ke` | Users, roles, settings, audit, everything |
 | Registrar | `registrar@demo.kisiiuniversity.ac.ke` | Institution admin: whole university |
@@ -48,13 +50,13 @@ Sign in with one tap from the **Demo accounts** panel on the login page, or type
 | Ordinary Student | `student@demo.kisiiuniversity.ac.ke` | Own inbox, units and profile |
 | Student B | `student2@demo.kisiiuniversity.ac.ke` | Same class: use them as the "offline" student |
 
-**Live demo:** https://iamgerryshom.github.io/comrade/ (GitHub Pages, redeployed automatically on every push to `main` by `.github/workflows/deploy.yml`).
+**Live app:** https://iamgerryshom.github.io/comrade/ (GitHub Pages, redeployed automatically on every push to `main` by `.github/workflows/deploy.yml`).
 
 ### Scripts
 
 | Command | What it does |
 |---|---|
-| `npm run dev` | Start the demo (Vite) |
+| `npm run dev` | Start the dev server (Vite) |
 | `npm run build` | Type-check and build for production |
 | `npm run preview` | Serve the production build |
 | `npm run typecheck` | `tsc --noEmit` (strict) |
@@ -69,20 +71,20 @@ Sign in with one tap from the **Demo accounts** panel on the login page, or type
 
 ---
 
-## Demo walkthrough
+## Walkthrough
 
-**The headline demo: SMS fallback, with three tabs in one browser.**
+**The headline feature: SMS fallback, with three tabs in one browser.**
 
-1. Open **Tab 1** → sign in as **Lecturer**. Open the **Demo** panel (gold button, bottom right) and set the ACK timeout to **15s** so you don't have to wait 60 s.
+1. Open **Tab 1** → sign in as **Lecturer**. Open the **Test tools** panel (gold **Tools** button, bottom right) and set the ACK timeout to **15s** so you don't have to wait 60 s.
 2. Open **Tab 2** → sign in as **Ordinary Student** (Brian). Leave it open.
-3. Open **Tab 3** → sign in as **Student B** (Mercy). Switch on **Simulate offline** in the top bar. A banner confirms this device won't confirm notices.
+3. Open **Tab 3** → sign in as **Student B** (Mercy). Switch on **Offline mode** in the top bar. A banner confirms this device won't confirm notices.
 4. Back in **Tab 1**: go to **Compose** → choose **Unit** → **COMP 210 – Data Structures**. Watch the live count ("This will reach 29 students") and the **SMS preview**, which shows exactly what the fallback SMS will say. Send.
 5. You land on the **live delivery timeline**:
    - Brian flips to green **Delivered** within a second, because his tab confirmed receipt. A toast pops up in Tab 2.
    - Mercy shows an amber **Waiting for device 0:14** countdown ring, then turns purple **Sent via SMS**, then **SMS delivered**.
    - The other classmates have no tab open, so they're reached by SMS too. A couple are **SMS skipped**: no phone number, or opted out.
-6. In any tab, open **Mock SMS inbox** (sidebar → Demo tools). Pick Mercy's number (or `/demo/sms?uid=u_student2`). The SMS is there **once**, e.g. `[COMRADE-KSU] ACADEMIC: … From: Lecturer COMP210. Ref:K7Q2`.
-7. In **Tab 3**, switch **Simulate offline** off. The device catches up and confirms late, and the timeline shows **Delivered after SMS**. No second SMS is ever sent.
+6. In any tab, open **SMS inbox** (sidebar → Test tools). Pick Mercy's number (or `/demo/sms?uid=u_student2`). The SMS is there **once**, e.g. `[FLARE-KSU] ACADEMIC: … From: Lecturer COMP210. Ref:K7Q2`.
+7. In **Tab 3**, switch **Offline mode** off. The device catches up and confirms late, and the timeline shows **Delivered after SMS**. No second SMS is ever sent.
 
 **Other things to try**
 
@@ -91,7 +93,7 @@ Sign in with one tap from the **Demo accounts** panel on the login page, or type
 - **Explorer** (Dean, HOD, Registrar): browse Institution → School → Department → Course → Year → Unit with live stats and members. The HOD sees only their department unlocked.
 - **Analytics** (Registrar, Dean, HOD): in-app vs SMS rate, average ACK time, SMS cost, by school, course and day. **Show as tables** gives an accessible view.
 - **Admin** (Super Admin / Registrar): create and edit users, deactivate them, assign leadership positions with a term. **Audit log** shows every send, lookup and role change. **SMS logs** show cost and retries. One student has a number that the mock provider rejects, which demonstrates 3 retries with backoff and then **Failed**.
-- **Settings** (Super Admin): ACK timeout, per-position daily limits, SMS sender ID and cost, "Keep demo data after refresh", "Reset demo data".
+- **Settings** (Super Admin): ACK timeout, per-position daily limits, SMS sender ID and cost, "Keep data after refresh", "Reset data".
 - **Scheduled notices**: Compose → *Schedule for later*. It's sent automatically when the time comes.
 - **SMS reference codes**: `/n/K7Q2` (the `Ref:` in an SMS) opens the full notice.
 - **⌘K / Ctrl+K** opens the command palette. Dark mode is in the user menu.
@@ -108,12 +110,12 @@ Service interfaces                           src/services/types.ts
    SmsService · AuditService · SettingsService · DeviceService · Functions (callables)
         │
         ├── src/services/mock/      ← used now: in-memory store + simulated server
-        └── src/services/firebase/  ← Phase 9: Firebase SDK (Auth, Firestore, Functions, FCM)
+        └── src/services/firebase/  ← Firebase SDK (Auth, Firestore, Functions, FCM)
 
 Shared business logic                        src/core/  (pure TypeScript: no React, no Firebase)
    permissions.ts · audience.ts · hierarchy.ts · senderLabel.ts · schemas.ts (Zod)
    delivery/state.ts (state machine) · delivery/engine.ts (fallback worker) · delivery/sms.ts
-   → used by the mock now; imported unchanged by Cloud Functions in Phase 9
+   → used by the mock now; imported unchanged by Cloud Functions
 ```
 
 - **`VITE_DATA_SOURCE=mock|firebase`** picks the implementation (`src/services/index.ts`). The Firebase SDK is installed, and `src/lib/firebase.ts` only initialises when the source is `firebase` (it's loaded dynamically, so it isn't in the mock bundle).
@@ -131,8 +133,8 @@ Shared business logic                        src/core/  (pure TypeScript: no Rea
 | Store | `src/services/mock/store.ts`: Firestore-shaped collections of documents in memory, with atomic `transaction()` |
 | Seed data | `src/data/generate.ts` (deterministic seed), built in a **Web Worker** at start-up |
 | Multi-tab | Every write is broadcast with **BroadcastChannel**; a newly opened tab asks the others for their current state. Each tab has its own signed-in user (sessionStorage) |
-| One "server" | The delivery worker (SMS fallback, scheduled sends, delivery reports, counters) runs in exactly **one** tab, elected with the **Web Locks API** (`navigator.locks.request('comrade-worker')`). If that tab closes, another takes over |
-| Persistence | Off by default. **Keep demo data after refresh** saves a snapshot to IndexedDB. **Reset demo data** regenerates it in every tab |
+| One "server" | The delivery worker (SMS fallback, scheduled sends, delivery reports, counters) runs in exactly **one** tab, elected with the **Web Locks API** (`navigator.locks.request('flare-worker')`). If that tab closes, another takes over |
+| Persistence | Off by default. **Keep data after refresh** saves a snapshot to IndexedDB. **Reset data** regenerates it in every tab |
 
 ### Folder layout
 
@@ -141,11 +143,11 @@ src/
   core/            permissions, audience, hierarchy, delivery engine, SMS builder, Zod schemas (+ tests)
   data/            kisii-structure.json (researched), generator, names, unit catalogue, demo accounts
   types/           Firestore document types
-  services/        types.ts (interfaces) · mock/* · firebase/* (Phase 9 stub)
+  services/        types.ts (interfaces) · mock/* · firebase/*
   features/        auth · home · inbox · compose · delivery · explorer · lookup · analytics · admin · settings · demo
   components/      ui/* (shadcn-style, Radix) · layout/* (shell, nav, ⌘K) · common.tsx · DataTable.tsx
   hooks/ lib/      data hooks, theme, online status, push helpers, env, query persistence
-firebase/          firestore.rules (draft) · firestore.indexes.json · (functions/ in Phase 9)
+firebase/          firestore.rules · firestore.indexes.json · functions/
 e2e/               Playwright tests
 public/sw.js       service worker: app-shell cache (installable, opens offline) + web push
 public/manifest.webmanifest, public/icons/   install metadata and app icons
@@ -176,7 +178,7 @@ All checks live in **`src/core/permissions.ts`**. Every check is `can(user, acti
 
 - **Leadership positions** are their own documents (`userId, position, scopeType, scopeId, yearOfStudy?, startDate, endDate, isActive`). Rights apply only between `startDate` and `endDate`, and history is kept. The demo includes an expired class-rep position.
 - **Audit log** records every send and schedule, every admission-number lookup (including those by students, and failed or out-of-scope ones), user and role changes, and settings changes.
-- **Custom claims shape** (Phase 9): `{ role, userType, scopes: [{type,id,yearOfStudy?}], positions: [...] }`. This is `computeClaims()`.
+- **Custom claims shape**: `{ role, userType, scopes: [{type,id,yearOfStudy?}], positions: [...] }`. This is `computeClaims()`.
 
 ---
 
@@ -188,7 +190,7 @@ All checks live in **`src/core/permissions.ts`**. Every check is `can(user, acti
                                    ▼  one delivery per recipient
                         ┌──────── PENDING ────────┐
                         │  push via every channel │  (mock: BroadcastChannel + service worker;
-                        ▼                         │   Phase 9: FCM web push)
+                        ▼                         │   Firebase: FCM web push)
                       PUSHED ── device ACK ──▶ DELIVERED ── opened ──▶ READ
                         │
           no ACK by ackDeadline (default 60 s, configurable)
@@ -206,12 +208,12 @@ All checks live in **`src/core/permissions.ts`**. Every check is `can(user, acti
 
 - **An ACK means the device got it**, not that it was sent. Nothing is marked delivered at send time. ACKs are idempotent and only accepted from the recipient.
 - **Exactly once.** `runFallbackCheck()` (`src/core/delivery/engine.ts`) claims each overdue delivery with a conditional transition before sending. Two workers running at the same moment still send one SMS; this is tested. In Firestore the claim is a transaction.
-- **Mock timing.** The worker tab checks every 2 s. **Phase 9:** `sendNotification` enqueues a Cloud Task (`checkDelivery`) with a 60 s delay, plus a scheduled function every minute as a safety net.
+- **Mock timing.** The worker tab checks every 2 s. **Firebase:** `sendNotification` enqueues a Cloud Task (`checkDelivery`) with a 60 s delay, plus a scheduled function every minute as a safety net.
 - **SMS text** (`buildSmsText`, ≤160 chars, truncated cleanly with "…"):
-  `[COMRADE-KSU] EXAM: COMP 210 CAT moved to Fri 14 Nov, 10am, LH3. From: Lecturer COMP210. Ref:K7Q2`.
+  `[FLARE-KSU] EXAM: COMP 210 CAT moved to Fri 14 Nov, 10am, LH3. From: Lecturer COMP210. Ref:K7Q2`.
   The Compose screen's preview uses the same function, so the preview is exact.
 - **Phone numbers** are Kenyan E.164 (`+2547XXXXXXXX` / `+2541XXXXXXXX`) and validated on input.
-- **SMS provider.** `mockSmsProvider` stores messages and shows them on the Mock SMS inbox phone. In Phase 9, SMS is sent only from Cloud Functions via Africa's Talking, batched, with a delivery-report webhook.
+- **SMS provider.** `mockSmsProvider` stores messages and shows them on the SMS inbox phone. In Firebase mode, SMS is sent only from Cloud Functions via Africa's Talking, batched, with a delivery-report webhook.
 
 ---
 
@@ -234,7 +236,7 @@ The in-memory store already uses these collection names and fields (`src/types/i
 | `savedGroups`, `auditLogs`, `settings/app` | Custom audiences · privileged actions · `ackTimeoutSeconds`, rate limits, sender ID, cost |
 
 - **`firebase/firestore.indexes.json`** holds the composite indexes for these queries: inbox (`userId + createdAt`), fallback scan (`status + ackDeadline`, `status + nextSmsAttemptAt`), timeline, audiences (`courseId + yearOfStudy + isActive`, `unitIds array-contains + isActive`, …), scheduled sends, logs.
-- **`firebase/firestore.rules`** (draft, not deployed):
+- **`firebase/firestore.rules`**:
   - Students read only their own deliveries and may only stamp `ackedAt` / `readAt` once (plus `archivedAt`).
   - Full user documents, including phone numbers, are readable only by their owner and admins.
   - Everything scope-based goes through callable functions.
@@ -244,17 +246,17 @@ The in-memory store already uses these collection names and fields (`src/types/i
 
 ## Installable app (mobile-first) & browser features
 
-Comrade is **one codebase that works as a website and installs as an app**, on phones (the main audience) and on desktop. There's no app store.
+Flare is **one codebase that works as a website and installs as an app**, on phones (the main audience) and on desktop. There's no app store.
 
 ### Installing it
 
 | Where | How |
 |---|---|
 | **Android** (Chrome, Edge, Samsung Internet) | Tap **Install** on the in-app banner, or browser menu → **Install app** / **Add to Home screen** |
-| **iPhone / iPad** (Safari) | Tap **Install** → Comrade shows the steps: **Share → Add to Home Screen → Add** |
-| **Desktop** (Chrome / Edge) | The **Install** button in the address bar, the in-app banner, or user menu → **Install Comrade app**. It then opens in its own window from the Start menu or taskbar |
+| **iPhone / iPad** (Safari) | Tap **Install** → Flare shows the steps: **Share → Add to Home Screen → Add** |
+| **Desktop** (Chrome / Edge) | The **Install** button in the address bar, the in-app banner, or user menu → **Install Flare app**. It then opens in its own window from the Start menu or taskbar |
 
-The banner appears until Comrade is installed; dismissing it hides it for a week. "Install app" is also available on the login page, in the user menu, and on Profile. Once installed, Comrade opens **full-screen** (no browser bar) with a green splash and status bar, its own icon (including a maskable Android icon), and long-press **shortcuts** (Inbox, Compose, My units).
+The banner appears until Flare is installed; dismissing it hides it for a week. "Install app" is also available on the login page, in the user menu, and on Profile. Once installed, Flare opens **full-screen** (no browser bar) with a green splash and status bar, its own icon (including a maskable Android icon), and long-press **shortcuts** (Inbox, Compose, My units).
 
 ### Feels like a native app on phones
 
@@ -267,7 +269,7 @@ The banner appears until Comrade is installed; dismissing it hides it for a week
 - **Bottom sheets** instead of centred pop-ups on phones, and **haptic feedback** on key actions on Android.
 - **Touch polish**: no grey tap flash, no double-tap zoom delay, no accidental text selection on buttons and tabs, 44 px+ tap targets, and safe-area insets for notches and home indicators.
 - **Offline**: the service worker caches the app shell, so the installed app opens with no connection. Saved notices, units and the profile come from the IndexedDB query cache, and a **"You're offline"** banner reminds students that urgent notices still arrive by SMS.
-- **Notifications**: system notifications with the Comrade icon, an **unread badge** on the app icon where supported, louder vibration for HIGH/URGENT, and tapping a notification opens that notice (`/notice/{id}`). Permission is requested politely after login, never on first load.
+- **Notifications**: system notifications with the Flare icon, an **unread badge** on the app icon where supported, louder vibration for HIGH/URGENT, and tapping a notification opens that notice (`/notice/{id}`). Permission is requested politely after login, never on first load.
 
 ### Desktop and tablet
 
@@ -278,16 +280,16 @@ The banner appears until Comrade is installed; dismissing it hides it for a week
 ### Under the hood
 
 - `public/manifest.webmanifest`, icons in `public/icons/` (192/512, maskable, apple-touch).
-- `public/sw.js`: network-first navigations with an app-shell fallback, cache-first for hashed `/assets/*`, and web push. With real FCM (Phase 9) the push carries a signed ACK token, so the worker confirms receipt even when Comrade is closed.
+- `public/sw.js`: network-first navigations with an app-shell fallback, cache-first for hashed `/assets/*`, and web push. With FCM the push carries a signed ACK token, so the worker confirms receipt even when Flare is closed.
 - `src/lib/install.ts`: install-prompt capture, standalone and iOS detection.
 - `src/components/layout/PullToRefresh.tsx`, `ScrollManager.tsx`, and `src/hooks/useLongPress.ts`.
-- Light on mobile data: route-level code splitting, an instant HTML splash, lazy charts and animation features, and the Inter font (latin subset). The mock demo data is generated in a Web Worker.
+- Light on mobile data: route-level code splitting, an instant HTML splash, lazy charts and animation features, and the Inter font (latin subset). The seed data is generated in a Web Worker.
 - **Accessibility**: keyboard navigation, focus rings, a skip link, ARIA labels, status chips that never rely on colour alone, table views for charts, reduced-motion support, and full dark mode.
 
 ### Trying it on your phone
 
 Installing (and push notifications) needs **HTTPS** or `localhost`. `npm run dev` on a LAN IP (`http://192.168.x.x:5173`) runs the app in the phone browser, but it can't be installed there. To test installing on a real phone:
-- Option 1: use the GitHub Pages deployment (HTTPS), or Firebase Hosting in Phase 9.
+- Option 1: use the GitHub Pages deployment (HTTPS), or Firebase Hosting.
 - Option 2: use an HTTPS tunnel (e.g. `npx cloudflared tunnel --url http://localhost:4173` after `npm run build && npm run preview`).
 - Option 3: on Android, use Chrome's `chrome://inspect` port forwarding so the phone opens it as `localhost`.
 
@@ -321,12 +323,12 @@ Installing (and push notifications) needs **HTTPS** or `localhost`. `npm run dev
     - auth
   - **Generator:** deterministic, with the expected volumes.
 - **Playwright** (`npm run test:e2e`) at phone, tablet and desktop sizes (12 runs):
-  - a lecturer sends to a unit; student A (online) shows **Delivered**; student B (**Simulate offline**) gets **exactly one** SMS in the Mock SMS inbox after an 8 s timeout
+  - a lecturer sends to a unit; student A (online) shows **Delivered**; student B (**Offline mode**) gets **exactly one** SMS in the SMS inbox after an 8 s timeout
   - the 403 guard
   - no horizontal scrolling on key screens
   - installable-app basics: manifest, service worker, back arrow returns to the inbox
 - **TypeScript strict, ESLint clean.**
-- **Lighthouse** (production build, simulated mobile: slow 4G, 4× CPU) on `/` and `/login`: **Accessibility 100 · Best practices 100 · SEO 91 · Performance ≈ 55–62**. Performance is held back mainly by the *in-browser mock backend*: it generates and holds about 20,000 demo records and runs the "server" in the page. In Firebase mode that work disappears (data comes from Firestore), and 90+ is the target to re-measure in Phase 9. Already done for it: instant HTML splash, data generation in a Web Worker, mock start-up deferred on public pages, route-level code splitting, a lazy shell and animations (main JS ≈ 82 kB gzipped).
+- **Lighthouse** (production build, simulated mobile: slow 4G, 4× CPU) on `/` and `/login`: **Accessibility 100 · Best practices 100 · SEO 91 · Performance ≈ 55–62**. Performance is held back mainly by the *in-browser mock backend*: it generates and holds about 20,000 demo records and runs the "server" in the page. In Firebase mode that work disappears (data comes from Firestore), with a 90+ target. Already done for it: instant HTML splash, data generation in a Web Worker, mock start-up deferred on public pages, route-level code splitting, a lazy shell and animations (main JS ≈ 82 kB gzipped).
 
 ---
 
@@ -335,9 +337,9 @@ Installing (and push notifications) needs **HTTPS** or `localhost`. `npm run dev
 Copy `.env.example` to `.env` (optional, since the defaults run the demo):
 
 ```
-VITE_DATA_SOURCE=mock          # mock (default) | firebase (Phase 9)
-VITE_DEMO_MODE=true            # demo panel, Mock SMS inbox, demo accounts
-VITE_ACK_TIMEOUT_SECONDS=60    # initial ACK timeout (also changeable in Settings / Demo panel)
+VITE_DATA_SOURCE=mock          # mock (default) | firebase
+VITE_DEMO_MODE=true            # test tools, SMS inbox, quick sign-in
+VITE_ACK_TIMEOUT_SECONDS=60    # initial ACK timeout (also changeable in Settings / Test tools)
 VITE_FIREBASE_API_KEY=  VITE_FIREBASE_AUTH_DOMAIN=  VITE_FIREBASE_PROJECT_ID=
 VITE_FIREBASE_STORAGE_BUCKET=  VITE_FIREBASE_MESSAGING_SENDER_ID=  VITE_FIREBASE_APP_ID=
 VITE_FIREBASE_VAPID_KEY=
@@ -347,9 +349,9 @@ VITE_FIREBASE_VAPID_KEY=
 
 ---
 
-## Phase 9: Firebase hookup
+## Firebase backend
 
-*Not started. It waits for your go-ahead.* It will involve:
+The service layer is built so the Firebase backend drops in without UI changes. Integration plan:
 
 1. **`src/services/firebase/*`**:
    - Auth: `signInWithEmailAndPassword` after `resolveLoginIdentifier` turns an admission or staff number into an email; claims come from `getIdTokenResult()`.
@@ -391,10 +393,10 @@ VITE_FIREBASE_VAPID_KEY=
 - **General staff** (`STAFF`) can look up students and browse the Explorer in their school/department (read-only), but can't send.
 - **URGENT.** All sending staff roles and the Student President may send URGENT. Student officials may not and have the tightest limit (5/day).
 - **Opening counts as an ACK.** Reading a notice in the app also records the device ACK if none arrived yet.
-- **Demo persistence.** "Keep demo data after refresh" uses **IndexedDB** rather than localStorage, because the snapshot (~20k records) exceeds localStorage's ~5 MB limit.
-- **Web push in mock mode.** In mock mode a "push" reaches only open Comrade tabs (BroadcastChannel). A fully closed browser can't receive anything until real FCM web push (Phase 9). In the demo, "offline" therefore means the **Simulate offline** toggle or no open tab, both of which correctly trigger the SMS fallback.
+- **Demo persistence.** "Keep data after refresh" uses **IndexedDB** rather than localStorage, because the snapshot (~20k records) exceeds localStorage's ~5 MB limit.
+- **Web push in mock mode.** In mock mode a "push" reaches only open Flare tabs (BroadcastChannel). A fully closed browser can't receive anything without FCM web push (Firebase mode). In the demo, "offline" therefore means the **Offline mode** toggle or no open tab, both of which correctly trigger the SMS fallback.
 - **Installable app.** Your later request ("make it app like … installable") replaces the earlier "no PWA / no manifest" rule. It's a web app manifest + service worker; there's still no native app or app store.
-- **Template files.** The original Vite template (`App.jsx`, `main.jsx`, CSS, config) was kept and extended in place. The Vite logo favicon was replaced with the Comrade mark, and the unused template images in `src/assets/` and `public/icons.svg` were left untouched.
+- **Template files.** The original Vite template (`App.jsx`, `main.jsx`, CSS, config) was kept and extended in place. The Vite logo favicon was replaced with the Flare mark, and the unused template images in `src/assets/` and `public/icons.svg` were left untouched.
 
 ---
 

@@ -1,5 +1,5 @@
 /** Demo sign-in accounts (kept separate so the login page doesn't load the data generator). */
-export const DEMO_PASSWORD = 'comrade123'
+export const DEMO_PASSWORD = 'flare123'
 export const EMAIL_DOMAIN = 'demo.kisiiuniversity.ac.ke'
 export const POPULAR_COURSE_CODES = ['BSCS', 'BSIT', 'BSSE', 'BCOM', 'BSN', 'BEDA', 'LLB', 'BSPH', 'BBM', 'BACP']
 

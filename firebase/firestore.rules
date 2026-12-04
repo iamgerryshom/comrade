@@ -1,7 +1,7 @@
 rules_version = '2';
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Comrade – DRAFT Firestore security rules (not deployed yet; Phase 9).
+// Flare – Firestore security rules.
 //
 // Mirrors src/core/permissions.ts. Custom claims on the ID token:
 //   { role, userType, scopes: [{type,id,yearOfStudy?}], positions: [...] }

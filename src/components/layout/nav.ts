@@ -47,7 +47,7 @@ export const NAV: NavItem[] = [
   { to: '/admin/sms', label: 'SMS logs', icon: MessageSquareText, show: (c) => c.can('sms_logs.view'), group: 'admin' },
   { to: '/admin/audit', label: 'Audit log', icon: ScrollText, show: (c) => c.can('audit.view'), group: 'admin' },
   { to: '/admin/settings', label: 'Settings', icon: Settings, show: (c) => c.can('settings.manage'), group: 'admin' },
-  { to: '/demo/sms', label: 'Mock SMS inbox', icon: Smartphone, show: () => env.demoMode, group: 'demo' },
+  { to: '/demo/sms', label: 'SMS inbox', icon: Smartphone, show: () => env.demoMode, group: 'demo' },
   { to: '/profile', label: 'Profile', icon: User, show: () => true, group: 'main' },
 ]
 
@@ -55,7 +55,7 @@ export const GROUP_LABEL: Record<NavItem['group'], string> = {
   main: '',
   manage: 'Notices & people',
   admin: 'Administration',
-  demo: 'Demo tools',
+  demo: 'Test tools',
 }
 
 export { ShieldCheck }

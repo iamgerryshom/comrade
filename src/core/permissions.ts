@@ -3,7 +3,7 @@ import { scopeContains, type HierarchyLookup } from './hierarchy'
 
 /**
  * Central permission model. Pure functions: the mock "callable functions" use them now,
- * Cloud Functions import the same file in Phase 9.
+ * Cloud Functions import the same file.
  */
 
 export type Action =
