@@ -16,7 +16,27 @@ import { SignupPage } from '@/features/auth/SignupPage'
 import './App.css'
 
 // Route-level code splitting keeps the first load small on mobile data
-const named = (loader, name) => lazy(() => loader().then((m) => ({ default: m[name] })))
+/**
+ * Pages load on demand. After a new version is published, an open tab may ask for a page file that
+ * no longer exists: reload once to pick up the new version instead of showing a broken page.
+ */
+const RELOAD_KEY = 'comrade.reloadedForUpdate'
+const named = (loader, name) =>
+  lazy(() =>
+    loader()
+      .then((m) => {
+        sessionStorage.removeItem(RELOAD_KEY)
+        return { default: m[name] }
+      })
+      .catch((err) => {
+        if (!sessionStorage.getItem(RELOAD_KEY)) {
+          sessionStorage.setItem(RELOAD_KEY, '1')
+          window.location.reload()
+          return new Promise(() => {})
+        }
+        throw err
+      }),
+  )
 const AppShell = named(() => import('@/components/layout/AppShell'), 'AppShell')
 const HomePage = named(() => import('@/features/home/HomePage'), 'HomePage')
 const InboxPage = named(() => import('@/features/inbox/InboxPage'), 'InboxPage')

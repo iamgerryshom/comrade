@@ -1,6 +1,7 @@
 /* Comrade service worker: app-shell cache (installable, opens offline) + web push. */
 
-const VERSION = 'flare-v1'
+// Bump to drop every old cache (v2: earlier versions could cache an HTML page in place of a missing script)
+const VERSION = 'comrade-v2'
 const SHELL = `${VERSION}-shell`
 const ASSETS = `${VERSION}-assets`
 // Works at the site root or a sub-folder (e.g. GitHub Pages /comrade/): all paths are relative to the scope
@@ -61,7 +62,9 @@ self.addEventListener('fetch', (event) => {
         (hit) =>
           hit ||
           fetch(req).then((res) => {
-            if (res.ok) {
+            // Only cache real assets: a missing file answered with the app's HTML page must never be stored
+            const type = res.headers.get('content-type') || ''
+            if (res.ok && !type.includes('text/html')) {
               const copy = res.clone()
               caches.open(ASSETS).then((c) => c.put(req, copy))
             }
