@@ -316,6 +316,14 @@ export interface SmsMessage {
   error: string | null
   createdAt: Date
   deliveredAt: Date | null
+  /** Latest report from the mobile network (via HostPinnacle), e.g. SUBMITTED, DELIVERED */
+  operatorStatus?: string | null
+  /** The network's explanation, e.g. "Successful delivery to network, pending DLR from operator." */
+  operatorNote?: string | null
+  /** Mobile network, e.g. Safaricom */
+  network?: string | null
+  /** When the delivery report was last checked */
+  checkedAt?: Date | null
 }
 
 export interface SavedGroup {

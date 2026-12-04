@@ -214,12 +214,14 @@ async function pollDeliveryReports(env: Env, fs: Firestore, deliveries: Array<De
     let pending = false
     for (const { d, sms } of items) {
       const r = byMobile.get(sms.to.replace(/^\+/, ''))
+      const report = { operatorStatus: r?.status || 'NO_REPORT', operatorNote: r?.cause || (r ? null : 'No report from the network yet.'), network: r?.network || null, checkedAt: now }
       if (!r?.final) {
         pending = true
+        writes.push({ update: `smsMessages/${sms.id}`, data: report })
         continue
       }
       const delivered = r.final === 'DELIVERED'
-      writes.push({ update: `smsMessages/${sms.id}`, data: { status: delivered ? 'DELIVERED' : 'FAILED', deliveredAt: delivered ? now : null, error: delivered ? null : r.cause || r.status } })
+      writes.push({ update: `smsMessages/${sms.id}`, data: { ...report, status: delivered ? 'DELIVERED' : 'FAILED', deliveredAt: delivered ? now : null, error: delivered ? null : r.cause || r.status } })
       writes.push({ update: `deliveries/${d.id}`, data: { status: delivered ? 'SMS_DELIVERED' : 'SMS_FAILED', updatedAt: now }, ifUpdateTime: d._updateTime })
     }
     await commitTolerant(fs, writes)

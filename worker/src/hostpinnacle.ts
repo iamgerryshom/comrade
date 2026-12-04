@@ -59,6 +59,7 @@ export interface DlrEntry {
   /** HostPinnacle's status, e.g. SUBMITTED (with the operator), DELIVERED, FAILED. */
   status: string
   cause: string
+  network: string
   final: 'DELIVERED' | 'FAILED' | null
 }
 
@@ -77,11 +78,11 @@ export async function checkStatus(env: Env, transactionId: string, sentAt: Date)
     headers: { apikey: env.HOSTPINNACLE_API_KEY, 'content-type': 'application/x-www-form-urlencoded', 'cache-control': 'no-cache' },
     body,
   })
-  const data = (await res.json().catch(() => ({}))) as { response?: { reports_dlrList?: Array<{ mobileNo?: string | number; status?: string; cause?: string }> } }
+  const data = (await res.json().catch(() => ({}))) as { response?: { reports_dlrList?: Array<{ mobileNo?: string | number; status?: string; cause?: string; network?: string }> } }
   return (data.response?.reports_dlrList ?? []).map((r) => {
     const status = String(r.status ?? '').toUpperCase()
     const final = /^DELIVER/.test(status) || status === 'SUCCESS' ? 'DELIVERED' : /FAIL|UNDELIV|REJECT|EXPIRE|BLOCK|DND|INVALID/.test(status) ? 'FAILED' : null
-    return { mobile: String(r.mobileNo ?? ''), status, cause: String(r.cause ?? ''), final }
+    return { mobile: String(r.mobileNo ?? ''), status, cause: String(r.cause ?? ''), network: String(r.network ?? ''), final }
   })
 }
 

@@ -203,7 +203,10 @@ async function deliveryReport(env: Env, text: string): Promise<Response> {
   if (txn && (delivered || failed)) {
     const sms = await fs.query<{ id: string; to: string; deliveryId: string | null }>('smsMessages', [['providerMessageId', 'EQUAL', txn]])
     for (const s of sms.filter((x) => !mobile || x.to.replace(/^\+/, '') === mobile)) {
-      const writes: Parameters<typeof fs.commit>[0] = [{ update: `smsMessages/${s.id}`, data: { status: delivered ? 'DELIVERED' : 'FAILED', deliveredAt: delivered ? now : null } }]
+      const note = fields['cause'] ?? fields['reason'] ?? fields['description'] ?? null
+      const writes: Parameters<typeof fs.commit>[0] = [
+        { update: `smsMessages/${s.id}`, data: { status: delivered ? 'DELIVERED' : 'FAILED', deliveredAt: delivered ? now : null, operatorStatus: status, operatorNote: note, checkedAt: now, ...(delivered ? { error: null } : { error: note ?? status }) } },
+      ]
       await fs.commit(writes)
       if (s.deliveryId) {
         const d = await fs.get<{ status: string; notificationId: string }>(`deliveries/${s.deliveryId}`)

@@ -5,9 +5,26 @@ import { useAuditLogs, useSmsLogs } from '@/hooks/data'
 import { DataTable } from '@/components/DataTable'
 import { PageHeader, StatCard } from '@/components/common'
 import { Badge, NativeSelect } from '@/components/ui/primitives'
-import { formatKes, fullDate } from '@/lib/utils'
+import { formatKes, fullDate, timeAgo } from '@/lib/utils'
 import { ROLE_LABEL } from '@/core/labels'
-import type { SmsStatus } from '@/types'
+import type { SmsMessage, SmsStatus } from '@/types'
+
+/** What each status means for the person reading the log. */
+const SMS_LABEL: Record<SmsStatus, string> = {
+  QUEUED: 'Queued',
+  SENT: 'With network',
+  DELIVERED: 'Delivered to phone',
+  FAILED: 'Failed',
+}
+
+/** The network's latest report, e.g. "Safaricom · pending DLR from operator · checked 3 min ago". */
+function networkReport(s: SmsMessage): string {
+  if (s.status === 'QUEUED') return 'Not sent yet'
+  if (!s.checkedAt && s.status === 'SENT') return 'Accepted by HostPinnacle · waiting for the network'
+  const parts = [s.network, s.operatorNote ?? s.operatorStatus].filter(Boolean)
+  if (s.checkedAt) parts.push(`checked ${timeAgo(s.checkedAt)}`)
+  return parts.join(' · ') || (s.error ?? '')
+}
 
 const SMS_BADGE: Record<SmsStatus, string> = {
   QUEUED: 'border-amber-500/30 text-amber-700 dark:text-amber-300',
@@ -24,10 +41,11 @@ export function SmsLogsPage() {
   const cost = (data ?? []).reduce((a, s) => a + s.costKes, 0)
   return (
     <div>
-      <PageHeader title="SMS logs" icon={MessageSquareText} description="Every SMS sent by the fallback engine. Sent through Africa's Talking." />
-      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <PageHeader title="SMS logs" icon={MessageSquareText} description="Every SMS sent by the fallback engine through HostPinnacle, with the mobile network's delivery report. Reports are checked automatically for 2 hours after sending." />
+      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-5">
         <StatCard label="Messages" value={(data ?? []).length.toLocaleString()} icon={MessageSquareText} tone="purple" />
-        <StatCard label="Delivered" value={(data ?? []).filter((s) => s.status === 'DELIVERED').length.toLocaleString()} icon={MessageSquareText} tone="green" />
+        <StatCard label="Delivered to phone" value={(data ?? []).filter((s) => s.status === 'DELIVERED').length.toLocaleString()} icon={MessageSquareText} tone="green" />
+        <StatCard label="With network" value={(data ?? []).filter((s) => s.status === 'SENT').length.toLocaleString()} icon={MessageSquareText} tone="amber" />
         <StatCard label="Failed" value={(data ?? []).filter((s) => s.status === 'FAILED').length} icon={MessageSquareText} tone="red" />
         <StatCard label="Total cost" value={formatKes(cost)} icon={MessageSquareText} tone="gold" />
       </div>
@@ -42,7 +60,7 @@ export function SmsLogsPage() {
             <option value="">All statuses</option>
             {(['QUEUED', 'SENT', 'DELIVERED', 'FAILED'] as const).map((s) => (
               <option key={s} value={s}>
-                {s[0] + s.slice(1).toLowerCase()}
+                {SMS_LABEL[s]}
               </option>
             ))}
           </NativeSelect>
@@ -51,20 +69,21 @@ export function SmsLogsPage() {
           { key: 'time', header: 'Time', sortValue: (s) => s.createdAt.getTime(), cell: (s) => <span className="whitespace-nowrap text-xs">{fullDate(s.createdAt)}</span> },
           { key: 'to', header: 'To', sortValue: (s) => s.to, cell: (s) => <span className="font-mono text-xs">{s.to}</span> },
           { key: 'text', header: 'Message', cell: (s) => <span className="line-clamp-2 max-w-md font-mono text-xs">{s.text}</span> },
-          { key: 'status', header: 'Status', sortValue: (s) => s.status, cell: (s) => <Badge className={SMS_BADGE[s.status]} title={s.error ?? undefined}>{s.status.toLowerCase()}{s.attempt > 1 ? ` · try ${s.attempt}` : ''}</Badge> },
+          { key: 'status', header: 'Status', sortValue: (s) => s.status, cell: (s) => <Badge className={SMS_BADGE[s.status]} title={s.error ?? undefined}>{SMS_LABEL[s.status]}{s.attempt > 1 ? ` · try ${s.attempt}` : ''}</Badge> },
+          { key: 'report', header: 'Network report', cell: (s) => <span className="line-clamp-2 max-w-xs text-xs text-muted-foreground">{networkReport(s)}</span> },
           { key: 'cost', header: 'Cost', className: 'text-right', sortValue: (s) => s.costKes, cell: (s) => <span className="tabular-nums">{s.costKes.toFixed(2)}</span> },
         ]}
         mobileCard={(s) => (
           <div>
             <div className="flex items-center justify-between gap-2">
               <span className="font-mono text-xs">{s.to}</span>
-              <Badge className={SMS_BADGE[s.status]}>{s.status.toLowerCase()}</Badge>
+              <Badge className={SMS_BADGE[s.status]}>{SMS_LABEL[s.status]}</Badge>
             </div>
             <p className="mt-1.5 font-mono text-xs leading-relaxed">{s.text}</p>
             <p className="mt-1.5 text-xs text-muted-foreground">
               {fullDate(s.createdAt)} · KES {s.costKes.toFixed(2)}
-              {s.error ? ` · ${s.error}` : ''}
             </p>
+            <p className="mt-1 text-xs text-muted-foreground">{networkReport(s)}</p>
           </div>
         )}
       />
