@@ -1,4 +1,5 @@
 import { applyRead } from '@/core/delivery/state'
+import { voteError } from '@/core/reminders'
 import { can } from '@/core/permissions'
 import { profileInput } from '@/core/schemas'
 import { academicCalendar } from '@/data/generate'
@@ -313,6 +314,31 @@ export const mockDeliveries: DeliveryService = {
     const d = store.get('deliveries', deliveryId)
     if (!d || d.userId !== user.uid) throw deny()
     store.update('deliveries', deliveryId, { archivedAt: archived ? new Date() : null })
+  },
+
+  async setDone(deliveryId, done) {
+    const { user } = requireAuth()
+    const d = store.get('deliveries', deliveryId)
+    if (!d || d.userId !== user.uid) throw deny()
+    if (d.isPoll) throw new FunctionsError('failed-precondition', 'Vote in the poll to complete it.')
+    store.update('deliveries', deliveryId, { doneAt: done ? new Date() : null })
+    const all = store.list('deliveries', (x) => x.notificationId === d.notificationId)
+    store.update('notifications', d.notificationId, { doneCount: all.filter((x) => x.doneAt).length })
+  },
+
+  async vote(notificationId, optionIds) {
+    const { user } = requireAuth()
+    const n = store.get('notifications', notificationId)
+    const d = store.list('deliveries', (x) => x.notificationId === notificationId && x.userId === user.uid)[0]
+    if (!n || !d) throw deny('This poll was not sent to you.')
+    const now = new Date()
+    const err = voteError(n.poll, optionIds, n.dueAt, now)
+    if (err) throw new FunctionsError('failed-precondition', err)
+    store.update('deliveries', d.id, { vote: [...new Set(optionIds)], doneAt: now })
+    const all = store.list('deliveries', (x) => x.notificationId === notificationId)
+    const counts = Object.fromEntries(n.poll!.options.map((o) => [o.id, all.filter((x) => x.vote?.includes(o.id)).length]))
+    const voters = all.filter((x) => x.vote?.length).length
+    store.update('notifications', notificationId, { poll: { ...n.poll!, counts, voters }, doneCount: voters })
   },
 
   subscribeToNotificationDeliveries(notificationId, cb) {

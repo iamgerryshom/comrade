@@ -4,7 +4,7 @@ import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { toast } from 'sonner'
-import { AlertTriangle, CalendarClock, FileText, Loader2, MessageSquareText, Paperclip, PenSquare, Save, Send, Smartphone, Trash2, X } from 'lucide-react'
+import { AlarmClock, AlertTriangle, CalendarClock, Plus, Vote, FileText, Loader2, MessageSquareText, Paperclip, PenSquare, Save, Send, Smartphone, Trash2, X } from 'lucide-react'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useDeleteDraft, useDrafts, useHierarchyIndex, useMyPositions, useSaveDraft, useSendNotification, useSendQuota } from '@/hooks/data'
 import { getServices } from '@/services'
@@ -29,10 +29,15 @@ const formSchema = z.object({
   allowSmsFallback: z.boolean(),
   scheduleEnabled: z.boolean(),
   scheduledFor: z.string(),
+  dueEnabled: z.boolean(),
+  dueAt: z.string(),
+  smsReminder: z.boolean(),
+  pollEnabled: z.boolean(),
+  pollMultiple: z.boolean(),
 })
 type FormValues = z.infer<typeof formSchema>
 
-const EMPTY: FormValues = { title: '', body: '', category: 'ACADEMIC', priority: 'NORMAL', allowSmsFallback: true, scheduleEnabled: false, scheduledFor: '' }
+const EMPTY: FormValues = { title: '', body: '', category: 'ACADEMIC', priority: 'NORMAL', allowSmsFallback: true, scheduleEnabled: false, scheduledFor: '', dueEnabled: false, dueAt: '', smsReminder: false, pollEnabled: false, pollMultiple: false }
 
 function toLocalInput(d: Date) {
   const p = (n: number) => String(n).padStart(2, '0')
@@ -57,6 +62,7 @@ export function ComposePage() {
   const [uploading, setUploading] = useState(false)
   const [draftId, setDraftId] = useState<string | undefined>()
   const [draftsOpen, setDraftsOpen] = useState(false)
+  const [pollOptions, setPollOptions] = useState<string[]>(['', ''])
   const fileRef = useRef<HTMLInputElement>(null)
 
   const { register, handleSubmit, control, reset, setValue, formState } = useForm<FormValues>({ resolver: zodResolver(formSchema), defaultValues: EMPTY })
@@ -65,7 +71,7 @@ export function ComposePage() {
   // Load a draft from ?draft=id
   const loadDraft = useCallback(
     (d: Notification) => {
-      reset({ title: d.title, body: d.body, category: d.category, priority: d.priority, allowSmsFallback: d.allowSmsFallback, scheduleEnabled: !!d.scheduledFor, scheduledFor: d.scheduledFor ? toLocalInput(d.scheduledFor) : '' })
+      reset({ ...EMPTY, title: d.title, body: d.body, category: d.category, priority: d.priority, allowSmsFallback: d.allowSmsFallback, scheduleEnabled: !!d.scheduledFor, scheduledFor: d.scheduledFor ? toLocalInput(d.scheduledFor) : '' })
       if (d.audience.targetId) setAudienceState(d.audience)
       setAttachment(d.attachment)
       setDraftId(d.id)
@@ -124,13 +130,41 @@ export function ComposePage() {
       toast.error('Pick a time in the future for scheduled notices')
       return
     }
+    const dueAt = f.dueEnabled && f.dueAt ? new Date(f.dueAt) : null
+    if (f.dueEnabled && !dueAt) {
+      toast.error('Pick the date and time this is due')
+      return
+    }
+    if (dueAt && dueAt.getTime() <= (scheduledFor ?? new Date()).getTime()) {
+      toast.error('The deadline must be after the notice is sent')
+      return
+    }
+    const options = pollOptions.map((o) => o.trim()).filter(Boolean)
+    if (f.pollEnabled && options.length < 2) {
+      toast.error('Add at least two poll options')
+      return
+    }
     try {
-      const res = await send.mutateAsync({ title: f.title, body: f.body, category: f.category, priority: f.priority, allowSmsFallback: f.allowSmsFallback, audience, attachment, scheduledFor, draftId })
+      const res = await send.mutateAsync({
+        title: f.title,
+        body: f.body,
+        category: f.category,
+        priority: f.priority,
+        allowSmsFallback: f.allowSmsFallback,
+        audience,
+        attachment,
+        scheduledFor,
+        draftId,
+        dueAt,
+        smsReminder: !!dueAt && f.smsReminder,
+        poll: f.pollEnabled ? { options, multiple: f.pollMultiple } : null,
+      })
       toast.success(res.scheduled ? 'Notice scheduled' : `Sent to ${res.recipientCount.toLocaleString()} ${res.recipientCount === 1 ? 'person' : 'people'}`, {
         description: res.scheduled ? undefined : 'Watch delivery confirmations arrive live.',
       })
       reset(EMPTY)
       setAttachment(null)
+      setPollOptions(['', ''])
       setDraftId(undefined)
       navigate(`/sent/${res.notificationId}`)
     } catch (e) {
@@ -246,6 +280,101 @@ export function ComposePage() {
                   </Button>
                 )}
               </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Deadline and poll</CardTitle>
+              <CardDescription>Optional. A deadline puts this notice on each student's Reminders page. A poll lets them vote.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <Controller
+                control={control}
+                name="dueEnabled"
+                render={({ field }) => (
+                  <label className="flex items-start justify-between gap-4">
+                    <span>
+                      <span className="flex items-center gap-2 text-sm font-medium">
+                        <AlarmClock className="size-4 text-muted-foreground" /> Add a deadline
+                      </span>
+                      <span className="mt-0.5 block text-sm text-muted-foreground">For assignments, forms and anything students must do by a date. They are reminded before it is due.</span>
+                    </span>
+                    <Switch checked={field.value} onCheckedChange={field.onChange} aria-label="Add a deadline" />
+                  </label>
+                )}
+              />
+              {v.dueEnabled && (
+                <div className="space-y-3 rounded-lg border bg-muted/40 p-3">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="c-due">Due by</Label>
+                    <Input id="c-due" type="datetime-local" min={toLocalInput(new Date())} {...register('dueAt')} />
+                  </div>
+                  <Controller
+                    control={control}
+                    name="smsReminder"
+                    render={({ field }) => (
+                      <label className="flex items-start justify-between gap-4">
+                        <span className="text-sm">
+                          <span className="font-medium">Also remind by SMS</span>
+                          <span className="mt-0.5 block text-muted-foreground">Texts students who haven't marked it done, a day before (or 2 hours before for short deadlines). Each SMS is charged.</span>
+                        </span>
+                        <Switch checked={field.value} onCheckedChange={field.onChange} aria-label="Also remind by SMS" />
+                      </label>
+                    )}
+                  />
+                </div>
+              )}
+              <Controller
+                control={control}
+                name="pollEnabled"
+                render={({ field }) => (
+                  <label className="flex items-start justify-between gap-4">
+                    <span>
+                      <span className="flex items-center gap-2 text-sm font-medium">
+                        <Vote className="size-4 text-muted-foreground" /> Add a poll
+                      </span>
+                      <span className="mt-0.5 block text-sm text-muted-foreground">Ask a question in the message and let recipients vote. With a deadline, voting closes when it passes.</span>
+                    </span>
+                    <Switch checked={field.value} onCheckedChange={field.onChange} aria-label="Add a poll" />
+                  </label>
+                )}
+              />
+              {v.pollEnabled && (
+                <div className="space-y-2 rounded-lg border bg-muted/40 p-3">
+                  {pollOptions.map((o, i) => (
+                    <div key={i} className="flex items-center gap-2">
+                      <Input
+                        value={o}
+                        maxLength={80}
+                        placeholder={`Option ${i + 1}`}
+                        aria-label={`Poll option ${i + 1}`}
+                        onChange={(e) => setPollOptions((cur) => cur.map((x, j) => (j === i ? e.target.value : x)))}
+                      />
+                      {pollOptions.length > 2 && (
+                        <Button type="button" variant="ghost" size="icon-sm" onClick={() => setPollOptions((cur) => cur.filter((_, j) => j !== i))} aria-label={`Remove option ${i + 1}`}>
+                          <X />
+                        </Button>
+                      )}
+                    </div>
+                  ))}
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                    <Button type="button" variant="outline" size="sm" disabled={pollOptions.length >= 8} onClick={() => setPollOptions((cur) => [...cur, ''])}>
+                      <Plus /> Add option
+                    </Button>
+                    <Controller
+                      control={control}
+                      name="pollMultiple"
+                      render={({ field }) => (
+                        <label className="flex items-center gap-2 text-sm">
+                          <Switch checked={field.value} onCheckedChange={field.onChange} aria-label="Allow more than one choice" />
+                          Allow more than one choice
+                        </label>
+                      )}
+                    />
+                  </div>
+                </div>
+              )}
             </CardContent>
           </Card>
 

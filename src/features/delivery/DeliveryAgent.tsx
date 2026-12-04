@@ -6,6 +6,7 @@ import { getServices } from '@/services'
 import { AWAITING_ACK, SMS_PATH } from '@/core/delivery/state'
 import { setUnreadBadge, showSystemNotification, vibrate } from '@/lib/push'
 import type { Delivery } from '@/types'
+import { dueLabel } from '@/core/reminders'
 import { useAuth } from '@/features/auth/AuthProvider'
 
 /**
@@ -35,6 +36,20 @@ export function DeliveryAgent() {
     return notifications.subscribeToInbox(uid, (items: Delivery[]) => {
       qc.setQueryData(['inbox', uid], items)
       setUnreadBadge(items.filter((d) => !d.readAt && !d.archivedAt).length)
+
+      // "Due soon" reminders stamped by the server in the last 15 minutes
+      for (const d of items) {
+        const key = `r:${d.id}`
+        if (!d.remindedAt || d.doneAt || handled.current.has(key) || Date.now() - d.remindedAt.getTime() > 15 * 60_000) continue
+        handled.current.add(key)
+        const what = d.isPoll ? 'Vote closes' : 'Due'
+        toast(`Reminder: ${d.title}`, {
+          description: d.dueAt ? `${what} ${dueLabel(d.dueAt, new Date())}` : undefined,
+          action: { label: 'Open', onClick: () => navigate(`/notice/${d.notificationId}`) },
+          duration: 12000,
+        })
+        void showSystemNotification({ notificationId: d.notificationId, deliveryId: d.id, title: `Reminder: ${d.title}`, body: d.dueAt ? `${what} ${dueLabel(d.dueAt, new Date())}` : `From ${d.senderName}`, priority: d.priority })
+      }
 
       for (const d of items) {
         if (d.ackedAt || handled.current.has(d.id)) continue

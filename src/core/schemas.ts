@@ -34,6 +34,15 @@ export const notificationContentSchema = z.object({
   allowSmsFallback: z.boolean(),
   attachment: attachmentSchema.nullable().optional(),
   scheduledFor: z.date().nullable().optional(),
+  dueAt: z.date().nullable().optional(),
+  smsReminder: z.boolean().optional(),
+  poll: z
+    .object({
+      options: z.array(z.string().trim().min(1, 'Fill in every option').max(80)).min(2, 'Add at least two options').max(8),
+      multiple: z.boolean(),
+    })
+    .nullable()
+    .optional(),
 })
 
 export const sendNotificationInput = notificationContentSchema.extend({

@@ -15,7 +15,7 @@ export const SMS_PATH: DeliveryStatus[] = ['SMS_QUEUED', 'SMS_SENT', 'SMS_DELIVE
 
 export function newDelivery(
   id: string,
-  n: Pick<Notification, 'id' | 'title' | 'category' | 'priority' | 'senderName' | 'senderId' | 'audience'>,
+  n: Pick<Notification, 'id' | 'title' | 'category' | 'priority' | 'senderName' | 'senderId' | 'audience'> & Pick<Partial<Notification>, 'dueAt' | 'poll'>,
   recipient: { uid: string; name: string },
   now: Date,
   ackTimeoutSeconds: number,
@@ -44,6 +44,11 @@ export function newDelivery(
     smsAttempts: 0,
     nextSmsAttemptAt: null,
     skipReason: null,
+    dueAt: n.dueAt ?? null,
+    isPoll: !!n.poll,
+    doneAt: null,
+    vote: null,
+    remindedAt: null,
     updatedAt: now,
   }
 }

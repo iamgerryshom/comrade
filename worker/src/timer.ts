@@ -1,5 +1,6 @@
 import { DurableObject } from 'cloudflare:workers'
-import { buildSmsText } from '@/core/delivery/sms'
+import { buildSmsText, shortTime } from '@/core/delivery/sms'
+import { reminderTime } from '@/core/reminders'
 import { decideFallback, isDueForFallback, isDueForRetry, MAX_SMS_ATTEMPTS, retryDelayMs } from '@/core/delivery/state'
 import type { AppSettings, Delivery, DeliveryCounts, Notification, SmsMessage, User } from '@/types'
 import { fanOut, newId, resolveRecipients, settings, type Ctx } from './api'
@@ -99,7 +100,70 @@ export async function processNotice(env: Env, notificationId: string): Promise<D
     const t = d.nextSmsAttemptAt?.getTime()
     if (t && (nextAt === null || t < nextAt)) nextAt = t
   }
+
+  // 5. Automatic "due soon" reminder for notices with a deadline
+  if (n.dueAt && !n.remindedAt && n.dueAt.getTime() > now.getTime()) {
+    const at = reminderTime(n.sentAt ?? n.createdAt, n.dueAt)
+    if (at && at.getTime() <= now.getTime()) await remind(env, fs, n, s, now)
+    else if (at && (nextAt === null || at.getTime() < nextAt)) nextAt = at.getTime()
+  }
   return nextAt === null ? null : new Date(nextAt)
+}
+
+/**
+ * Remind everyone who hasn't marked the notice done (or hasn't voted): stamps their delivery so
+ * open apps show a reminder, and optionally texts them. Runs once per notice.
+ */
+async function remind(env: Env, fs: Firestore, n: Notification, s: AppSettings, now: Date) {
+  // Claim first so two runs can't both send
+  await fs.commit([{ update: `notifications/${n.id}`, data: { remindedAt: now } }])
+  const todo = await fs.query<Delivery>('deliveries', [['notificationId', 'EQUAL', n.id], ['doneAt', 'EQUAL', null]])
+  await commitTolerant(fs, todo.map((d) => ({ update: `deliveries/${d.id}`, data: { remindedAt: now } })))
+  if (!n.smsReminder || !todo.length) return
+
+  const users = (await fs.getAll<User>(todo.map((d) => `users/${d.userId}`))) as Array<User | null>
+  const targets: Array<{ d: Delivery; to: string }> = []
+  todo.forEach((d, i) => {
+    const decision = decideFallback(users[i] ?? undefined, { allowSmsFallback: true, priority: n.priority })
+    if (decision.action === 'SEND') targets.push({ d, to: decision.to })
+  })
+  const tail = ` due ${shortTime(n.dueAt!)}. -${n.senderLabel.slice(0, 30)}. Ref:${n.shortCode}`
+  const head = n.poll ? 'Vote: ' : 'Reminder: '
+  const room = 160 - head.length - tail.length
+  const title = n.title.length > room ? `${n.title.slice(0, Math.max(1, room - 1))}…` : n.title
+  const text = head + title + tail
+  for (let i = 0; i < targets.length; i += SMS_BATCH) {
+    const batch = targets.slice(i, i + SMS_BATCH)
+    let result: { transactionId: string; invalid: Set<string> } | null = null
+    let error: string | null = null
+    try {
+      result = await sendBulk(env, batch.map((b) => b.to), text, s.smsSenderId)
+    } catch (e) {
+      error = e instanceof Error ? e.message : String(e)
+      console.error('Reminder SMS refused', error)
+    }
+    const writes: Write[] = batch.map(({ d, to }) => {
+      const ok = !!result && !result.invalid.has(to.replace(/^\+/, ''))
+      const sms: SmsMessage = {
+        id: newId('sms'),
+        deliveryId: null,
+        notificationId: n.id,
+        userId: d.userId,
+        to,
+        text,
+        senderId: s.smsSenderId,
+        status: ok ? 'SENT' : 'FAILED',
+        providerMessageId: result?.transactionId ?? null,
+        costKes: ok ? s.smsCostKes : 0,
+        attempt: 1,
+        error: ok ? null : (error ?? 'HostPinnacle rejected the number as invalid'),
+        createdAt: now,
+        deliveredAt: null,
+      }
+      return { set: `smsMessages/${sms.id}`, data: { ...sms } }
+    })
+    await commitTolerant(fs, writes)
+  }
 }
 
 async function fallback(env: Env, fs: Firestore, n: Notification, s: AppSettings, due: Array<Delivery & { _updateTime: string }>, now: Date) {

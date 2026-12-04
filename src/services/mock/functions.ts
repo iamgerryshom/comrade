@@ -1,6 +1,7 @@
 import type { z } from 'zod'
 import { ruleToScopes, resolveAudience } from '@/core/audience'
 import { applyAck } from '@/core/delivery/state'
+import { buildPoll } from '@/core/reminders'
 import { scopeContains } from '@/core/hierarchy'
 import { POSITION_LABEL } from '@/core/labels'
 import { computeSenderLabel } from '@/core/senderLabel'
@@ -205,7 +206,13 @@ export const mockFunctions: Functions = {
       createdAt: ctx.now,
       updatedAt: ctx.now,
       sentAt: scheduled ? null : ctx.now,
+      dueAt: input.dueAt ?? null,
+      smsReminder: !!input.dueAt && !!input.smsReminder,
+      remindedAt: null,
+      poll: input.poll ? buildPoll(input.poll) : null,
+      doneCount: 0,
     }
+    if (n.dueAt && n.dueAt.getTime() <= (n.scheduledFor ?? ctx.now).getTime()) throw new FunctionsError('invalid-argument', 'The deadline must be after the notice is sent.')
     store.set('notifications', n)
     if (!scheduled) fanOut(n, ctx.now)
     writeAudit(ctx, {

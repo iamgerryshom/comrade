@@ -13,6 +13,7 @@ import { Dialog, DialogContent } from '@/components/ui/overlays'
 import { PullToRefresh } from '@/components/layout/PullToRefresh'
 import { useIsTabletUp } from '@/hooks/useMediaQuery'
 import { CategoryIcon, EmptyState, ListSkeleton, PageHeader, PriorityBadge } from '@/components/common'
+import { DueChip } from '@/features/reminders/parts'
 import { Button } from '@/components/ui/button'
 import { Input, NativeSelect, Tabs, TabsList, TabsTrigger } from '@/components/ui/primitives'
 import { CATEGORIES, type Category, type Delivery } from '@/types'
@@ -95,6 +96,7 @@ function InboxRow({ d, active, swipeable, onOpen, onRead, onArchive, onMenu }: R
             <div className="mt-1 flex items-center gap-2">
               <p className="truncate text-xs text-muted-foreground">{d.senderName}</p>
               <PriorityBadge priority={d.priority} />
+              <DueChip d={d} now={Date.now()} />
               {unread && <span className="ml-auto size-2 shrink-0 rounded-full bg-primary" aria-label="Unread" />}
             </div>
           </div>

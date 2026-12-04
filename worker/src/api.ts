@@ -16,6 +16,7 @@ import {
   studentSignUpInput,
   userInput,
 } from '@/core/schemas'
+import { buildPoll, voteError } from '@/core/reminders'
 import { computeSenderLabel } from '@/core/senderLabel'
 import { academicCalendar } from '@/data/generate'
 import { FunctionsError, type AnalyticsData, type LookupResult, type NodeDetails } from '@/services/types'
@@ -328,6 +329,15 @@ function sentSince(ctx: Ctx, uid: string) {
   ])
 }
 
+async function refreshDoneCount(ctx: Ctx, notificationId: string) {
+  try {
+    const doneCount = await ctx.fs.count('deliveries', [['notificationId', 'EQUAL', notificationId], ['doneAt', 'GREATER_THAN', new Date(0)]])
+    await ctx.fs.commit([{ update: `notifications/${notificationId}`, data: { doneCount } }])
+  } catch (e) {
+    console.error('Done recount failed', e instanceof Error ? e.message : e)
+  }
+}
+
 // ───────── The RPC table ─────────
 
 type Handler = (ctx: Ctx, args: unknown[]) => Promise<unknown>
@@ -599,6 +609,35 @@ export const api: Record<string, Handler> = {
     }
   },
 
+  // ── Reminders and polls ──
+  'deliveries.setDone': async (ctx, [id, done]) => {
+    const me = await requireMe(ctx)
+    const d = await ctx.fs.get<Delivery>(`deliveries/${id}`)
+    if (!d || d.userId !== me.user.uid) throw deny()
+    if (d.isPoll) throw new FunctionsError('failed-precondition', 'Vote in the poll to complete it.')
+    await ctx.fs.commit([{ update: `deliveries/${id}`, data: { doneAt: done ? ctx.now : null } }])
+    await refreshDoneCount(ctx, d.notificationId)
+  },
+
+  'deliveries.vote': async (ctx, [notificationId, optionIds]) => {
+    const me = await requireMe(ctx)
+    const ids = [...new Set((optionIds as string[]) ?? [])].map(String)
+    const [n, d] = (await ctx.fs.getAll<Notification | Delivery>([`notifications/${notificationId}`, `deliveries/${notificationId}_${me.user.uid}`])) as [Notification | null, Delivery | null]
+    if (!n || !d) throw deny('This poll was not sent to you.')
+    const err = voteError(n.poll, ids, n.dueAt, ctx.now)
+    if (err) throw new FunctionsError('failed-precondition', err)
+    await ctx.fs.commit([{ update: `deliveries/${d.id}`, data: { vote: ids, doneAt: ctx.now } }])
+    // Results are recounted from the votes themselves, so they stay right however many people vote at once
+    try {
+      const base: Where = ['notificationId', 'EQUAL', n.id]
+      const entries = await Promise.all(n.poll!.options.map(async (o) => [o.id, await ctx.fs.count('deliveries', [base, ['vote', 'ARRAY_CONTAINS', o.id]])] as const))
+      const voters = await ctx.fs.count('deliveries', [base, ['doneAt', 'GREATER_THAN', new Date(0)]])
+      await ctx.fs.commit([{ update: `notifications/${n.id}`, data: { poll: { ...n.poll!, counts: Object.fromEntries(entries), voters }, doneCount: voters } }])
+    } catch (e) {
+      console.error('Poll recount failed', e instanceof Error ? e.message : e)
+    }
+  },
+
   // ── Devices ──
   'devices.register': async (ctx, [deviceId, label, opts]) => {
     const me = await requireMe(ctx)
@@ -680,7 +719,13 @@ export const api: Record<string, Handler> = {
       createdAt: ctx.now,
       updatedAt: ctx.now,
       sentAt: scheduled ? null : ctx.now,
+      dueAt: input.dueAt ?? null,
+      smsReminder: !!input.dueAt && !!input.smsReminder,
+      remindedAt: null,
+      poll: input.poll ? buildPoll(input.poll) : null,
+      doneCount: 0,
     }
+    if (n.dueAt && n.dueAt.getTime() <= (n.scheduledFor ?? ctx.now).getTime()) throw invalid('The deadline must be after the notice is sent.')
     await ctx.fs.commit([{ set: `notifications/${id}`, data: { ...n } }])
     if (scheduled) await ctx.timer(id, n.scheduledFor!)
     else await fanOut(ctx, n, recipients)

@@ -253,6 +253,31 @@ export interface Notification {
   createdAt: Date
   updatedAt: Date
   sentAt: Date | null
+  /** Deadline ("Due by"): shows on the Reminders page; for a poll, when voting closes. */
+  dueAt?: Date | null
+  /** Also text a reminder before the deadline to people who haven't marked it done. */
+  smsReminder?: boolean
+  /** When the automatic reminder went out. */
+  remindedAt?: Date | null
+  /** A poll attached to the notice. */
+  poll?: Poll | null
+  /** How many recipients marked it done (or voted). */
+  doneCount?: number
+}
+
+export interface PollOption {
+  id: string
+  text: string
+}
+
+export interface Poll {
+  options: PollOption[]
+  /** Voters may pick more than one option. */
+  multiple: boolean
+  /** Votes per option id. */
+  counts: Record<string, number>
+  /** People who have voted. */
+  voters: number
 }
 
 export const DELIVERY_STATUSES = [
@@ -297,6 +322,15 @@ export interface Delivery {
   nextSmsAttemptAt: Date | null
   skipReason: string | null
   updatedAt: Date
+  // Reminders and polls (denormalised from the notice)
+  dueAt?: Date | null
+  isPoll?: boolean
+  /** When the recipient marked it done, or voted. */
+  doneAt?: Date | null
+  /** Chosen poll option ids. */
+  vote?: string[] | null
+  /** When the automatic "due soon" reminder reached this recipient. */
+  remindedAt?: Date | null
 }
 
 export type SmsStatus = 'QUEUED' | 'SENT' | 'DELIVERED' | 'FAILED'

@@ -3,6 +3,8 @@ import { Link, useParams } from 'react-router'
 import { AnimatePresence, m } from 'framer-motion'
 import { ArrowLeft, CalendarClock, CheckCheck, CircleSlash, Clock, Eye, MessageSquareText, Search, Users, XCircle } from 'lucide-react'
 import { useNotificationDeliveries, useNotificationLive } from '@/hooks/data'
+import { PollCard } from '@/features/reminders/parts'
+import { AlarmClock } from 'lucide-react'
 import { countDeliveries } from '@/core/delivery/state'
 import { CategoryBadge, CountdownRing, EmptyState, ListSkeleton, PageSkeleton, PriorityBadge, StatCard, StatusChip, useNow } from '@/components/common'
 import { Button } from '@/components/ui/button'
@@ -114,6 +116,14 @@ export function TimelinePage() {
             <StatCard label="Waiting" value={counts.pending} icon={Clock} tone="amber" hint={anyWaiting ? 'Counting down…' : 'All settled'} />
           </div>
           <DeliveryBar counts={counts} className="mt-4" />
+          {n.dueAt && !n.poll && (
+            <p className="mt-3 flex items-center gap-2 rounded-lg border bg-muted/40 p-3 text-sm">
+              <AlarmClock className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+              Due {fullDate(n.dueAt)} · <span className="font-medium">{(n.doneCount ?? 0).toLocaleString()} of {total.toLocaleString()}</span> marked it done
+              {n.remindedAt ? ` · reminder sent ${fullDate(n.remindedAt)}` : ''}
+            </p>
+          )}
+          {n.poll && <PollCard n={n} delivery={null} canSeeResults />}
           <p className="mt-2 text-xs text-muted-foreground">
             <Eye className="mr-1 inline size-3.5" />
             Delivered means the student's device confirmed it received the notice, not just that it was sent.

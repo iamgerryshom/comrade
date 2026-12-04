@@ -1,4 +1,5 @@
 import {
+  AlarmClock,
   BarChart3,
   Bell,
   BookOpen,
@@ -37,6 +38,7 @@ export interface NavCtx {
 export const NAV: NavItem[] = [
   { to: '/home', label: 'Home', icon: Home, show: () => true, group: 'main' },
   { to: '/inbox', label: 'Inbox', icon: Bell, show: () => true, group: 'main' },
+  { to: '/reminders', label: 'Reminders', icon: AlarmClock, show: () => true, group: 'main' },
   { to: '/units', label: 'My units', icon: BookOpen, show: (c) => c.isStudent, group: 'main' },
   { to: '/compose', label: 'Compose', icon: PenSquare, show: (c) => c.canSend, group: 'manage' },
   { to: '/sent', label: 'Sent notices', icon: Send, show: (c) => c.canSend, group: 'manage' },

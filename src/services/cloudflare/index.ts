@@ -269,6 +269,8 @@ export async function createCloudflareServices(): Promise<Services> {
       ack: async (deliveryId, deviceId, channel) => (await functions.ackDelivery({ deliveryId, deviceId, channel })).result,
       markRead: (deliveryId) => rpc('deliveries.markRead', deliveryId, getDeviceId()),
       archive: (deliveryId, archived) => rpc('deliveries.archive', deliveryId, archived),
+      setDone: (deliveryId, done) => rpc('deliveries.setDone', deliveryId, done),
+      vote: (notificationId, optionIds) => rpc('deliveries.vote', notificationId, optionIds),
       subscribeToNotificationDeliveries: (id, cb) => live.subscribe('deliveries.subscribeToNotificationDeliveries', [id], cb),
     },
     sms: {

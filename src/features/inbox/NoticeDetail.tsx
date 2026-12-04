@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Separator, Skeleton } from '@/components/ui/primitives'
 import { fullDate, timeAgo } from '@/lib/utils'
 import { SMS_PATH } from '@/core/delivery/state'
+import { DueBanner, PollCard } from '@/features/reminders/parts'
 
 export function NoticeDetail({ notificationId, compact }: { notificationId: string; compact?: boolean }) {
   const { profile } = useAuth()
@@ -101,8 +102,12 @@ export function NoticeDetail({ notificationId, compact }: { notificationId: stri
         </p>
       )}
 
+      <DueBanner n={n} delivery={delivery ?? null} uid={profile?.uid} />
+
       <Separator className="my-5" />
       <div className="whitespace-pre-wrap break-words text-[15px] leading-relaxed">{n.body}</div>
+
+      <PollCard n={n} delivery={delivery ?? null} canSeeResults={isSender} />
 
       {n.attachment && (
         <a href={n.attachment.url} download={n.attachment.name} className="mt-5 flex items-center gap-3 rounded-xl border p-3 hover:bg-accent">

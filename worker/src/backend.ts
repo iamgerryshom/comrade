@@ -236,6 +236,8 @@ export class Backend extends DurableObject<Env> {
 
     // Deliveries
     'deliveries.archive': ([id, archived]) => mockDeliveries.archive(id as string, archived as boolean),
+    'deliveries.setDone': ([id, done]) => mockDeliveries.setDone(id as string, done as boolean),
+    'deliveries.vote': ([id, ids]) => mockDeliveries.vote(id as string, ids as string[]),
     'deliveries.markRead': ([id, deviceId]) => {
       const { user } = requireAuth()
       const d = store.get('deliveries', id as string)

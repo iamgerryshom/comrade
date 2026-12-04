@@ -20,6 +20,7 @@ const named = (loader, name) => lazy(() => loader().then((m) => ({ default: m[na
 const AppShell = named(() => import('@/components/layout/AppShell'), 'AppShell')
 const HomePage = named(() => import('@/features/home/HomePage'), 'HomePage')
 const InboxPage = named(() => import('@/features/inbox/InboxPage'), 'InboxPage')
+const RemindersPage = named(() => import('@/features/reminders/RemindersPage'), 'RemindersPage')
 const NoticePage = named(() => import('@/features/inbox/NoticePage'), 'NoticePage')
 const ShortCodePage = named(() => import('@/features/inbox/NoticePage'), 'ShortCodePage')
 const ComposePage = named(() => import('@/features/compose/ComposePage'), 'ComposePage')
@@ -79,6 +80,7 @@ function App() {
                   <Route element={<Suspense fallback={<FullPageLoader />}><AppShell /></Suspense>}>
                     <Route path="/home" element={<HomePage />} />
                     <Route path="/inbox" element={<InboxPage />} />
+                    <Route path="/reminders" element={<RemindersPage />} />
                     <Route path="/notice/:id" element={<NoticePage />} />
                     <Route path="/n/:code" element={<ShortCodePage />} />
                     <Route path="/units" element={<RequirePermission when={students}><MyUnitsPage /></RequirePermission>} />

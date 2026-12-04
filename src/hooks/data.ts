@@ -76,6 +76,27 @@ export function useMarkRead(uid?: string) {
   })
 }
 
+/** Reminders: mark a notice with a deadline as done / not done. */
+export function useSetDone(uid?: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (v: { id: string; done: boolean }) => svc().deliveries.setDone(v.id, v.done),
+    onMutate: (v) => {
+      qc.setQueryData<Delivery[]>(['inbox', uid], (old) => old?.map((d) => (d.id === v.id ? { ...d, doneAt: v.done ? new Date() : null } : d)))
+    },
+    onSettled: () => void qc.invalidateQueries({ queryKey: ['notice'] }),
+  })
+}
+
+/** Polls: cast or change a vote, then reload the notice to show the results. */
+export function useVote() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (v: { notificationId: string; optionIds: string[] }) => svc().deliveries.vote(v.notificationId, v.optionIds),
+    onSettled: (_d, _e, v) => void qc.invalidateQueries({ queryKey: ['notice', v.notificationId] }),
+  })
+}
+
 export function useArchive(uid?: string) {
   const qc = useQueryClient()
   return useMutation({

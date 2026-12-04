@@ -96,6 +96,10 @@ export interface DeliveryService {
   ack(deliveryId: string, deviceId: string, channel: AckChannel): Promise<AckResult>
   markRead(deliveryId: string): Promise<void>
   archive(deliveryId: string, archived: boolean): Promise<void>
+  /** Reminders: the recipient marks a notice with a deadline as done (or not done). */
+  setDone(deliveryId: string, done: boolean): Promise<void>
+  /** Polls: cast (or change) the signed-in recipient's vote. */
+  vote(notificationId: string, optionIds: string[]): Promise<void>
   /** Sender / admins only: live per-recipient statuses for one notice. */
   subscribeToNotificationDeliveries(notificationId: string, cb: (items: Delivery[]) => void): Unsubscribe
 }
