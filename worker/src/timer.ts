@@ -5,7 +5,7 @@ import type { AppSettings, Delivery, DeliveryCounts, Notification, SmsMessage, U
 import { fanOut, newId, resolveRecipients, settings, type Ctx } from './api'
 import type { Env } from './env'
 import { Firestore, isPreconditionFailure, type Write } from './firestore'
-import { sendBulk } from './hostpinnacle'
+import { checkStatus, sendBulk, type DlrEntry } from './hostpinnacle'
 
 /**
  * One small Durable Object per notice (keyed by notification id). Its alarm fires:
@@ -83,7 +83,14 @@ export async function processNotice(env: Env, notificationId: string): Promise<D
 
   if (due.length) await fallback(env, fs, n, s, due, now)
 
-  // 3. Refresh the notice's counters
+  // 3. Delivery reports for SMS still with the mobile operator (backup to HostPinnacle's webhook)
+  const withOperator = await fs.query<Delivery>('deliveries', [['notificationId', 'EQUAL', notificationId], ['status', 'EQUAL', 'SMS_SENT']])
+  if (withOperator.length) {
+    const t = await pollDeliveryReports(env, fs, withOperator, now)
+    if (t && (nextAt === null || t < nextAt)) nextAt = t
+  }
+
+  // 4. Refresh the notice's counters
   await recount(fs, notificationId)
 
   // Retries scheduled by this pass
@@ -174,6 +181,55 @@ async function fallback(env: Env, fs: Firestore, n: Notification, s: AppSettings
     }
     await commitTolerant(fs, out)
   }
+}
+
+const DLR_GIVE_UP_MS = 2 * 3600_000
+
+/**
+ * Ask HostPinnacle for the delivery reports of sent SMS and record DELIVERED / FAILED.
+ * Checks often at first, then less often, for up to 2 hours after sending.
+ * Returns when to check again (null when nothing is still pending).
+ */
+async function pollDeliveryReports(env: Env, fs: Firestore, deliveries: Array<Delivery & { _updateTime: string }>, now: Date): Promise<number | null> {
+  const smsDocs = (await fs.getAll<SmsMessage>(deliveries.map((d) => `smsMessages/${d.smsId}`))) as Array<SmsMessage | null>
+  const byTxn = new Map<string, Array<{ d: Delivery & { _updateTime: string }; sms: SmsMessage }>>()
+  deliveries.forEach((d, i) => {
+    const sms = smsDocs[i]
+    if (!sms?.providerMessageId) return
+    byTxn.set(sms.providerMessageId, [...(byTxn.get(sms.providerMessageId) ?? []), { d, sms }])
+  })
+  let next: number | null = null
+  for (const [txn, items] of byTxn) {
+    const sentAt = items.reduce((m, x) => (x.sms.createdAt.getTime() < m ? x.sms.createdAt.getTime() : m), Number.POSITIVE_INFINITY)
+    const age = now.getTime() - sentAt
+    if (age > DLR_GIVE_UP_MS) continue
+    let reports: DlrEntry[] = []
+    try {
+      reports = await checkStatus(env, txn, new Date(sentAt))
+    } catch (e) {
+      console.error('Delivery report check failed', e instanceof Error ? e.message : e)
+    }
+    const byMobile = new Map(reports.map((r) => [r.mobile.replace(/^\+/, ''), r]))
+    const writes: Write[] = []
+    let pending = false
+    for (const { d, sms } of items) {
+      const r = byMobile.get(sms.to.replace(/^\+/, ''))
+      if (!r?.final) {
+        pending = true
+        continue
+      }
+      const delivered = r.final === 'DELIVERED'
+      writes.push({ update: `smsMessages/${sms.id}`, data: { status: delivered ? 'DELIVERED' : 'FAILED', deliveredAt: delivered ? now : null, error: delivered ? null : r.cause || r.status } })
+      writes.push({ update: `deliveries/${d.id}`, data: { status: delivered ? 'SMS_DELIVERED' : 'SMS_FAILED', updatedAt: now }, ifUpdateTime: d._updateTime })
+    }
+    await commitTolerant(fs, writes)
+    if (pending) {
+      const wait = age < 5 * 60_000 ? 60_000 : age < 30 * 60_000 ? 5 * 60_000 : 20 * 60_000
+      const t = now.getTime() + wait
+      if (next === null || t < next) next = t
+    }
+  }
+  return next
 }
 
 /** Commit in batches; if a precondition fails (a late confirmation changed the delivery), retry the rest one by one. */

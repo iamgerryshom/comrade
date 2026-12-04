@@ -34,6 +34,7 @@ export default {
       if (url.pathname === '/health') return withCors(new Response('ok'), cors)
 
 
+
       if (url.pathname === '/api/rpc' && req.method === 'POST') {
         const identity = await identityOf(req, url, env)
         if (identity === 'invalid') return withCors(errorJson('unauthenticated', 'Your session has expired. Please sign in again.'), cors)

@@ -54,6 +54,51 @@ export async function sendBulk(env: Env, numbers: string[], text: string, sender
   return { transactionId: String(data.transactionId ?? ''), invalid }
 }
 
+export interface DlrEntry {
+  mobile: string
+  /** HostPinnacle's status, e.g. SUBMITTED (with the operator), DELIVERED, FAILED. */
+  status: string
+  cause: string
+  final: 'DELIVERED' | 'FAILED' | null
+}
+
+/**
+ * Delivery reports for one send (transaction id), from HostPinnacle's "Check MIS by Transaction ID"
+ * API (/SMSApi/reports/status). `final` is null while the operator hasn't confirmed yet.
+ */
+export async function checkStatus(env: Env, transactionId: string, sentAt: Date): Promise<DlrEntry[]> {
+  if (!env.HOSTPINNACLE_API_KEY || !transactionId) return []
+  // Search from the send date to today (East Africa time), so a late report is still found
+  const day = (d: Date) => new Date(d.getTime() + 3 * 3600_000).toISOString().slice(0, 10)
+  const body = new URLSearchParams({ uuid: transactionId, fromdate: day(sentAt), todate: day(new Date()), output: 'json' })
+  if (env.HOSTPINNACLE_USERID) body.set('userid', env.HOSTPINNACLE_USERID)
+  const res = await fetch('https://smsportal.hostpinnacle.co.ke/SMSApi/reports/status', {
+    method: 'POST',
+    headers: { apikey: env.HOSTPINNACLE_API_KEY, 'content-type': 'application/x-www-form-urlencoded', 'cache-control': 'no-cache' },
+    body,
+  })
+  const data = (await res.json().catch(() => ({}))) as { response?: { reports_dlrList?: Array<{ mobileNo?: string | number; status?: string; cause?: string }> } }
+  return (data.response?.reports_dlrList ?? []).map((r) => {
+    const status = String(r.status ?? '').toUpperCase()
+    const final = /^DELIVER/.test(status) || status === 'SUCCESS' ? 'DELIVERED' : /FAIL|UNDELIV|REJECT|EXPIRE|BLOCK|DND|INVALID/.test(status) ? 'FAILED' : null
+    return { mobile: String(r.mobileNo ?? ''), status, cause: String(r.cause ?? ''), final }
+  })
+}
+
+/**
+ * Ask HostPinnacle to POST delivery reports to `url` (its "Create webhook" API).
+ */
+export async function registerWebhook(env: Env, url: string): Promise<string> {
+  const body = new URLSearchParams({ smswebhook: url, smswebhookrate: '10', output: 'json' })
+  if (env.HOSTPINNACLE_USERID) body.set('userid', env.HOSTPINNACLE_USERID)
+  const res = await fetch('https://smsportal.hostpinnacle.co.ke/SMSApi/webhook/create', {
+    method: 'POST',
+    headers: { apikey: env.HOSTPINNACLE_API_KEY ?? '', 'content-type': 'application/x-www-form-urlencoded' },
+    body,
+  })
+  return `${res.status} ${(await res.text()).slice(0, 500)}`
+}
+
 export function hostPinnacle(env: Env, costKes: () => number): SmsProvider {
   return {
     async send(to, text, senderId) {
