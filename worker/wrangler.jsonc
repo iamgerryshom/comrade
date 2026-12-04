@@ -25,7 +25,7 @@
     // Sites allowed to call the API (comma-separated)
     "ALLOWED_ORIGINS": "https://comrade-app.vercel.app,https://comrade-*-iamgerryshom-4555s-projects.vercel.app,http://localhost:5173,http://localhost:4173",
     // Emails that become Super Admin on first start (comma-separated)
-    "ADMIN_EMAILS": "itswidescopedata@gmail.com",
+    "ADMIN_EMAILS": "iamgerryshom@gmail.com",
     // HostPinnacle approved sender ID (exact spelling, case-sensitive)
     "SMS_SENDER_ID": "ScopeData",
     // "true" = HostPinnacle accepts the request but delivers nothing (no cost). Set to "false" to go live.
