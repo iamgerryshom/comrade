@@ -50,11 +50,21 @@ export async function sendPasswordReset(email: string, env: Env): Promise<boolea
  * them a link to set their own password. Returns the Firebase uid, or null if the email already has
  * an account (they then sign in normally; linking happens by verified email).
  */
-export async function provisionAccount(email: string, env: Env): Promise<{ firebaseUid: string | null; emailed: boolean }> {
+export async function provisionAccount(email: string, env: Env, admin?: { accessToken(): Promise<string>; projectId: string }): Promise<{ firebaseUid: string | null; emailed: boolean }> {
   const password = crypto.randomUUID() + crypto.randomUUID()
   const created = await idt('accounts:signUp', env, { email, password, returnSecureToken: false })
-  const firebaseUid = created.ok ? (created.data.localId ?? null) : null
+  let firebaseUid = created.ok ? (created.data.localId ?? null) : null
   if (!created.ok && created.data.error?.message !== 'EMAIL_EXISTS') return { firebaseUid: null, emailed: false }
+  // The email already has a Firebase account: find its uid with the service account (admin API)
+  if (!firebaseUid && admin) {
+    const res = await fetch(`${IDT}/projects/${admin.projectId}/accounts:lookup`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${await admin.accessToken()}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ email: [email] }),
+    })
+    const data = (await res.json().catch(() => ({}))) as { users?: Array<{ localId?: string }> }
+    firebaseUid = data.users?.[0]?.localId ?? null
+  }
   const emailed = await sendPasswordReset(email, env)
   return { firebaseUid, emailed }
 }

@@ -6,11 +6,19 @@
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
   "durable_objects": {
-    "bindings": [{ "name": "BACKEND", "class_name": "Backend" }]
+    "bindings": [
+      { "name": "BACKEND", "class_name": "Backend" },
+      { "name": "NOTICE_TIMER", "class_name": "NoticeTimer" }
+    ]
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Backend"] }],
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Backend"] },
+    { "tag": "v2", "new_sqlite_classes": ["NoticeTimer"] }
+  ],
   "r2_buckets": [{ "binding": "FILES", "bucket_name": "comrade-attachments" }],
   "vars": {
+    // Where the data lives: "firestore" (Firestore) or "do" (the original single Durable Object store)
+    "DATA_BACKEND": "firestore",
     // Firebase project used only for sign-in. The web API key is public by design.
     "FIREBASE_PROJECT_ID": "comrade-ksu",
     "FIREBASE_API_KEY": "AIzaSyBtZ_mGRV13lv8v21y2jQl8tBdDeY5vERc",

@@ -1,0 +1,214 @@
+import { DurableObject } from 'cloudflare:workers'
+import { buildSmsText } from '@/core/delivery/sms'
+import { decideFallback, isDueForFallback, isDueForRetry, MAX_SMS_ATTEMPTS, retryDelayMs } from '@/core/delivery/state'
+import type { AppSettings, Delivery, DeliveryCounts, Notification, SmsMessage, User } from '@/types'
+import { fanOut, newId, resolveRecipients, settings, type Ctx } from './api'
+import type { Env } from './env'
+import { Firestore, isPreconditionFailure, type Write } from './firestore'
+import { sendBulk } from './hostpinnacle'
+
+/**
+ * One small Durable Object per notice (keyed by notification id). Its alarm fires:
+ *  - at a scheduled notice's send time → fan out the deliveries;
+ *  - when the 60-second ACK deadline passes → text every unconfirmed recipient in bulk;
+ *  - shortly after confirmations come in → refresh the notice's delivery counters;
+ *  - for SMS retries.
+ * Many notices are handled in parallel (one object each), so there's no single bottleneck.
+ */
+
+export function firestoreFor(env: Env): Firestore {
+  // Tolerate a UTF-8 byte-order mark (Windows PowerShell adds one when piping a file)
+  const sa = env.FIREBASE_SERVICE_ACCOUNT ? JSON.parse(env.FIREBASE_SERVICE_ACCOUNT.replace(/^﻿/, '').trim()) : null
+  return new Firestore(sa, env.FIRESTORE_EMULATOR_HOST || undefined, env.FIREBASE_PROJECT_ID)
+}
+
+/** Tell a notice's timer to run at `at` (or within a few seconds for 'soon'). */
+export async function armTimer(env: Env, notificationId: string, at: Date | 'soon') {
+  const stub = env.NOTICE_TIMER.get(env.NOTICE_TIMER.idFromName(notificationId))
+  await stub.fetch('https://timer/arm', { method: 'POST', body: JSON.stringify({ notificationId, at: at === 'soon' ? 'soon' : at.toISOString() }) })
+}
+
+export class NoticeTimer extends DurableObject<Env> {
+  async fetch(req: Request): Promise<Response> {
+    const { notificationId, at } = (await req.json()) as { notificationId: string; at: string }
+    await this.ctx.storage.put('notificationId', notificationId)
+    const when = at === 'soon' ? Date.now() + 3000 : Math.max(Date.parse(at), Date.now() + 200)
+    const current = await this.ctx.storage.getAlarm()
+    if (current === null || current > when) await this.ctx.storage.setAlarm(when)
+    return new Response('ok')
+  }
+
+  async alarm() {
+    const id = await this.ctx.storage.get<string>('notificationId')
+    if (!id) return
+    const next = await processNotice(this.env, id)
+    if (next) await this.ctx.storage.setAlarm(Math.max(next.getTime(), Date.now() + 200))
+  }
+}
+
+const SMS_BATCH = 100
+
+/** Do whatever a notice needs now. Returns when to run again (or null when nothing is left). */
+export async function processNotice(env: Env, notificationId: string): Promise<Date | null> {
+  const fs = firestoreFor(env)
+  const now = new Date()
+  const nDoc = await fs.get<Notification>(`notifications/${notificationId}`)
+  if (!nDoc) return null
+  const n = nDoc as Notification
+
+  // 1. Scheduled send is due → create the deliveries
+  if (n.status === 'SCHEDULED') {
+    if (n.scheduledFor && n.scheduledFor.getTime() > now.getTime()) return n.scheduledFor
+    const ctx: Ctx = { fs, env, identity: null, origin: '', now, users: new Map(), timer: async () => {} }
+    const recipients = await resolveRecipients(ctx, n.audience, n.senderId)
+    await fanOut(ctx, n, recipients)
+    return new Date(now.getTime() + n.ackTimeoutSeconds * 1000)
+  }
+  if (n.status !== 'SENT') return null
+
+  const s = await settings({ fs, env })
+
+  // 2. Deliveries still waiting for a confirmation, or waiting to retry their SMS
+  const waiting = await fs.query<Delivery>('deliveries', [
+    ['notificationId', 'EQUAL', notificationId],
+    ['status', 'IN', ['PENDING', 'PUSHED', 'SMS_QUEUED']],
+  ])
+  const due = waiting.filter((d) => isDueForFallback(d, now) || isDueForRetry(d, now))
+  let nextAt: number | null = null
+  for (const d of waiting) {
+    if (due.includes(d)) continue
+    const t = d.status === 'SMS_QUEUED' ? d.nextSmsAttemptAt?.getTime() : d.ackDeadline.getTime()
+    if (t && (nextAt === null || t < nextAt)) nextAt = t
+  }
+
+  if (due.length) await fallback(env, fs, n, s, due, now)
+
+  // 3. Refresh the notice's counters
+  await recount(fs, notificationId)
+
+  // Retries scheduled by this pass
+  const retry = await fs.query<Delivery>('deliveries', [['notificationId', 'EQUAL', notificationId], ['status', 'EQUAL', 'SMS_QUEUED']])
+  for (const d of retry) {
+    const t = d.nextSmsAttemptAt?.getTime()
+    if (t && (nextAt === null || t < nextAt)) nextAt = t
+  }
+  return nextAt === null ? null : new Date(nextAt)
+}
+
+async function fallback(env: Env, fs: Firestore, n: Notification, s: AppSettings, due: Array<Delivery & { _updateTime: string }>, now: Date) {
+  // Claim them (SMS_QUEUED), so a late confirmation can't race the SMS step
+  const claimed: Array<Delivery & { _updateTime: string }> = []
+  for (let i = 0; i < due.length; i += 500) {
+    const chunk = due.slice(i, i + 500)
+    const writes: Write[] = chunk.map((d) => ({ update: `deliveries/${d.id}`, data: { status: 'SMS_QUEUED', nextSmsAttemptAt: null, updatedAt: now }, ifUpdateTime: d._updateTime }))
+    try {
+      const times = await fs.commit(writes)
+      chunk.forEach((d, j) => claimed.push({ ...d, status: 'SMS_QUEUED', _updateTime: times[j] }))
+    } catch (e) {
+      if (!isPreconditionFailure(e)) throw e
+      // Someone changed one of them: claim individually
+      for (const d of chunk) {
+        try {
+          const [t] = await fs.commit([{ update: `deliveries/${d.id}`, data: { status: 'SMS_QUEUED', nextSmsAttemptAt: null, updatedAt: now }, ifUpdateTime: d._updateTime }])
+          claimed.push({ ...d, status: 'SMS_QUEUED', _updateTime: t })
+        } catch (e2) {
+          if (!isPreconditionFailure(e2)) throw e2
+        }
+      }
+    }
+  }
+  if (!claimed.length) return
+
+  const users = await fs.getAll<User>(claimed.map((d) => `users/${d.userId}`))
+  const toSend: Array<{ d: Delivery & { _updateTime: string }; to: string }> = []
+  const writes: Write[] = []
+  claimed.forEach((d, i) => {
+    const decision = decideFallback((users[i] as User | null) ?? undefined, n)
+    if (decision.action === 'SKIP') writes.push({ update: `deliveries/${d.id}`, data: { status: 'SMS_SKIPPED', skipReason: decision.reason, updatedAt: now }, ifUpdateTime: d._updateTime })
+    else toSend.push({ d, to: decision.to })
+  })
+  await commitTolerant(fs, writes)
+
+  const text = buildSmsText({ senderId: s.smsSenderId, category: n.category, title: n.title, body: n.body, senderLabel: n.senderLabel, shortCode: n.shortCode })
+  for (let i = 0; i < toSend.length; i += SMS_BATCH) {
+    const batch = toSend.slice(i, i + SMS_BATCH)
+    let result: { transactionId: string; invalid: Set<string> } | null = null
+    let error: string | null = null
+    try {
+      result = await sendBulk(env, batch.map((b) => b.to), text, s.smsSenderId)
+    } catch (e) {
+      error = e instanceof Error ? e.message : String(e)
+      console.error('SMS refused', error)
+    }
+    const out: Write[] = []
+    for (const { d, to } of batch) {
+      const attempt = d.smsAttempts + 1
+      const smsId = d.smsId ?? newId('sms')
+      const rejected = !!result && (result.invalid.has(to) || result.invalid.has(to.replace(/^\+/, '')))
+      const ok = !!result && !rejected
+      const sms: SmsMessage = {
+        id: smsId,
+        deliveryId: d.id,
+        notificationId: d.notificationId,
+        userId: d.userId,
+        to,
+        text,
+        senderId: s.smsSenderId,
+        status: ok ? 'SENT' : 'FAILED',
+        providerMessageId: result?.transactionId ?? null,
+        costKes: ok ? s.smsCostKes : 0,
+        attempt,
+        error: ok ? null : rejected ? 'HostPinnacle rejected the number as invalid' : error,
+        createdAt: now,
+        deliveredAt: null,
+      }
+      out.push({ set: `smsMessages/${smsId}`, data: { ...sms } })
+      const final = attempt >= MAX_SMS_ATTEMPTS || rejected
+      out.push({
+        update: `deliveries/${d.id}`,
+        data: ok
+          ? { status: 'SMS_SENT', smsId, smsAttempts: attempt, updatedAt: now }
+          : { status: final ? 'SMS_FAILED' : 'SMS_QUEUED', smsId, smsAttempts: attempt, nextSmsAttemptAt: final ? null : new Date(now.getTime() + retryDelayMs(attempt)), updatedAt: now },
+        ifUpdateTime: d._updateTime,
+      })
+    }
+    await commitTolerant(fs, out)
+  }
+}
+
+/** Commit in batches; if a precondition fails (a late confirmation changed the delivery), retry the rest one by one. */
+async function commitTolerant(fs: Firestore, writes: Write[]) {
+  for (let i = 0; i < writes.length; i += 500) {
+    const chunk = writes.slice(i, i + 500)
+    try {
+      await fs.commit(chunk)
+    } catch (e) {
+      if (!isPreconditionFailure(e)) throw e
+      for (const w of chunk) await fs.commit([w]).catch((e2) => {
+        if (!isPreconditionFailure(e2)) throw e2
+      })
+    }
+  }
+}
+
+const GROUPS: Record<keyof Omit<DeliveryCounts, 'total' | 'read'>, string[]> = {
+  pending: ['PENDING', 'PUSHED', 'SMS_QUEUED'],
+  delivered: ['DELIVERED', 'READ'],
+  sms: ['SMS_SENT', 'SMS_DELIVERED', 'DELIVERED_AFTER_SMS'],
+  failed: ['SMS_FAILED'],
+  skipped: ['SMS_SKIPPED'],
+}
+
+/** Delivery counters from aggregation queries (cheap: about 1 read per 1,000 deliveries counted). */
+export async function recount(fs: Firestore, notificationId: string) {
+  const base = ['notificationId', 'EQUAL', notificationId] as const
+  const entries = await Promise.all(
+    Object.entries(GROUPS).map(async ([k, statuses]) => [k, await fs.count('deliveries', [[...base], ['status', 'IN', statuses]])] as const),
+  )
+  const counts = Object.fromEntries(entries) as Record<string, number>
+  const total = await fs.count('deliveries', [[...base]])
+  const read = await fs.count('deliveries', [[...base], ['readAt', 'GREATER_THAN', new Date(0)]])
+  await fs.commit([{ update: `notifications/${notificationId}`, data: { counts: { total, read, ...counts } } }])
+}
+
+export type { Ctx }

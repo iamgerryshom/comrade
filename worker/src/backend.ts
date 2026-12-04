@@ -385,7 +385,12 @@ export class Backend extends DurableObject<Env> {
     if (url.pathname === '/rpc') return this.handleRpc(req, identity)
     if (url.pathname === '/ws') return this.handleWs(identity)
     if (url.pathname === '/hook') return this.handleHook(req)
-    return new Response('Not found', { status: 404 })
+    // One-off copy to Firestore (called only by the Worker's protected /admin/migrate route)
+    if (url.pathname === '/export') {
+      const links = this.sql.exec<{ firebase_uid: string; uid: string }>('SELECT firebase_uid, uid FROM links').toArray()
+      return json({ users: store.list('users'), settings: store.get('settings', 'app') ?? null, positions: store.list('leadershipPositions'), links })
+    }
+    return new Response(`Not found: ${req.method} ${url.pathname}`, { status: 404 })
   }
 
   private async handleRpc(req: Request, identity: Identity | null): Promise<Response> {

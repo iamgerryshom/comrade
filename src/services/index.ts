@@ -23,12 +23,10 @@ export function initServices(): Promise<Services> {
 }
 
 async function load(): Promise<Services> {
-  if (env.dataSource === 'cloudflare') {
+  if (env.dataSource === 'cloudflare' || env.dataSource === 'firebase') {
+    // Both use Firebase sign-in and the Worker for writes; 'firebase' reads live data from Firestore.
     const { createCloudflareServices } = await import('./cloudflare')
     services = await createCloudflareServices()
-  } else if (env.dataSource === 'firebase') {
-    const { createFirebaseServices } = await import('./firebase')
-    services = await createFirebaseServices()
   } else {
     const { createMockServices } = await import('./mock')
     services = await createMockServices()

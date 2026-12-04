@@ -1,7 +1,14 @@
+import { encode, decode } from '@/lib/wire'
+import { FunctionsError } from '@/services/types'
+import type { User } from '@/types'
+import { api, PUBLIC, type Ctx } from './api'
 import { IDENTITY_HEADERS, type Env, type Identity } from './env'
 import { verifyIdToken } from './firebase'
+import { FirestoreError } from './firestore'
+import { armTimer, firestoreFor } from './timer'
 
 export { Backend } from './backend'
+export { NoticeTimer } from './timer'
 
 /**
  * Routes
@@ -30,7 +37,8 @@ export default {
       if (url.pathname === '/api/rpc' && req.method === 'POST') {
         const identity = await identityOf(req, url, env)
         if (identity === 'invalid') return withCors(errorJson('unauthenticated', 'Your session has expired. Please sign in again.'), cors)
-        return withCors(await backend(env).fetch(forward(req, '/rpc', identity, await req.text())), cors)
+        if (env.DATA_BACKEND === 'do') return withCors(await backend(env).fetch(forward(req, '/rpc', identity, await req.text())), cors)
+        return withCors(await firestoreRpc(req, env, identity, url), cors)
       }
 
       if (url.pathname === '/api/ws') {
@@ -67,10 +75,17 @@ export default {
         return new Response(obj.body, { headers })
       }
 
+      // One-off: copy accounts and settings from the original store into Firestore (MIGRATE_KEY secret)
+      if (url.pathname === '/admin/migrate') {
+        if (!env.MIGRATE_KEY || url.searchParams.get('key') !== env.MIGRATE_KEY) return new Response('Forbidden', { status: 403 })
+        return migrate(env)
+      }
+
       if (url.pathname === '/hooks/hostpinnacle') {
         if (!env.HOOK_SECRET || url.searchParams.get('key') !== env.HOOK_SECRET) return new Response('Forbidden', { status: 403 })
         const body = req.method === 'GET' ? url.searchParams.toString() : await req.text()
-        return backend(env).fetch(new Request(new URL('/hook', req.url), { method: 'POST', body }))
+        if (env.DATA_BACKEND === 'do') return backend(env).fetch(new Request(new URL('/hook', req.url), { method: 'POST', body }))
+        return deliveryReport(env, body)
       }
 
       return withCors(new Response('Not found', { status: 404 }), cors)
@@ -145,4 +160,78 @@ function withCors(res: Response, cors: Headers) {
 
 function errorJson(code: string, message: string) {
   return new Response(JSON.stringify({ ok: false, code, message }), { headers: { 'content-type': 'application/json' } })
+}
+
+// ───────── Firestore data backend ─────────
+
+async function firestoreRpc(req: Request, env: Env, identity: Identity | null, url: URL): Promise<Response> {
+  let method = ''
+  const reply = (v: unknown) => new Response(encode(v), { headers: { 'content-type': 'application/json' } })
+  try {
+    const body = decode<{ method: string; args?: unknown[] }>(await req.text())
+    method = body.method
+    const fn = api[method]
+    if (!fn) throw new FunctionsError('not-found', `Unknown method ${method}`)
+    if (!identity && !PUBLIC.has(method)) throw new FunctionsError('unauthenticated', 'Please sign in again.')
+    const ctx: Ctx = { fs: firestoreFor(env), env, identity, origin: url.origin, now: new Date(), users: new Map(), timer: (id, at) => armTimer(env, id, at) }
+    return reply({ ok: true, value: await fn(ctx, body.args ?? []) })
+  } catch (err) {
+    if (err instanceof FunctionsError) return reply({ ok: false, code: err.code, message: err.message })
+    console.error(method, err)
+    const reason = err instanceof FirestoreError || err instanceof Error ? err.message : String(err)
+    return reply({ ok: false, code: 'internal', message: `Something went wrong on the server (${method}: ${reason.slice(0, 160)})` })
+  }
+}
+
+/** HostPinnacle delivery reports: kept raw for inspection, and matched to SMS records when possible. */
+async function deliveryReport(env: Env, text: string): Promise<Response> {
+  const fs = firestoreFor(env)
+  const now = new Date()
+  const fields: Record<string, string> = {}
+  try {
+    for (const [k, v] of Object.entries(JSON.parse(text) as Record<string, unknown>)) fields[k.toLowerCase()] = String(v)
+  } catch {
+    for (const [k, v] of new URLSearchParams(text)) fields[k.toLowerCase()] = v
+  }
+  await fs.commit([{ set: `smsReports/${crypto.randomUUID()}`, data: { at: now, body: text.slice(0, 10_000) } }])
+  const txn = fields['transactionid'] ?? fields['txid'] ?? fields['msgid'] ?? fields['messageid'] ?? ''
+  const mobile = (fields['mobile'] ?? fields['msisdn'] ?? fields['to'] ?? '').replace(/^\+/, '')
+  const status = (fields['status'] ?? fields['dlrstatus'] ?? fields['deliverystatus'] ?? '').toUpperCase()
+  const delivered = /DELIV/.test(status) && !/UNDELIV/.test(status)
+  const failed = /FAIL|UNDELIV|REJECT|EXPIRED/.test(status)
+  if (txn && (delivered || failed)) {
+    const sms = await fs.query<{ id: string; to: string; deliveryId: string | null }>('smsMessages', [['providerMessageId', 'EQUAL', txn]])
+    for (const s of sms.filter((x) => !mobile || x.to.replace(/^\+/, '') === mobile)) {
+      const writes: Parameters<typeof fs.commit>[0] = [{ update: `smsMessages/${s.id}`, data: { status: delivered ? 'DELIVERED' : 'FAILED', deliveredAt: delivered ? now : null } }]
+      await fs.commit(writes)
+      if (s.deliveryId) {
+        const d = await fs.get<{ status: string; notificationId: string }>(`deliveries/${s.deliveryId}`)
+        if (d?.status === 'SMS_SENT') {
+          await fs.commit([{ update: `deliveries/${s.deliveryId}`, data: { status: delivered ? 'SMS_DELIVERED' : 'SMS_FAILED', updatedAt: now }, ifUpdateTime: d._updateTime }]).catch(() => {})
+          await armTimer(env, d.notificationId, 'soon')
+        }
+      }
+    }
+  }
+  return new Response('ok')
+}
+
+/** Copy users (keyed by their Firebase uid), leadership positions and settings from the original store. */
+async function migrate(env: Env): Promise<Response> {
+  const fs = firestoreFor(env)
+  const res = await backend(env).fetch(new Request('https://backend/export'))
+  const data = decode<{ users: User[]; settings: Record<string, unknown> | null; positions: Array<Record<string, unknown>>; links: Array<{ firebase_uid: string; uid: string }> }>(await res.text())
+  const toFirebase = new Map(data.links.map((l) => [l.uid, l.firebase_uid]))
+  const uidMap = new Map(data.users.map((u) => [u.uid, toFirebase.get(u.uid) ?? u.uid]))
+  const writes: Parameters<typeof fs.commit>[0] = []
+  for (const u of data.users) {
+    const uid = uidMap.get(u.uid)!
+    writes.push({ set: `users/${uid}`, data: { ...u, uid, nameLower: u.name.toLowerCase(), admissionNumber: u.admissionNumber?.toUpperCase() ?? null, staffNumber: u.staffNumber?.toUpperCase() ?? null } })
+  }
+  for (const p of data.positions) writes.push({ set: `leadershipPositions/${p.id}`, data: { ...p, userId: uidMap.get(String(p.userId)) ?? p.userId } })
+  if (data.settings) writes.push({ set: 'settings/app', data: { ...data.settings, smsSenderId: env.SMS_SENDER_ID || data.settings.smsSenderId } })
+  await fs.commitAll(writes)
+  return new Response(JSON.stringify({ users: data.users.map((u) => ({ name: u.name, role: u.role, from: u.uid, to: uidMap.get(u.uid) })), positions: data.positions.length, settings: !!data.settings }, null, 2), {
+    headers: { 'content-type': 'application/json' },
+  })
 }

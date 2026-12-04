@@ -1,5 +1,14 @@
 export interface Env {
   BACKEND: DurableObjectNamespace
+  NOTICE_TIMER: DurableObjectNamespace
+  /** "firestore" = data in Firestore (default); "do" = the original single Durable Object store. */
+  DATA_BACKEND?: string
+  /** Service account JSON (secret) for Firestore and Firebase admin calls. */
+  FIREBASE_SERVICE_ACCOUNT?: string
+  /** Local testing: host:port of the Firestore emulator. */
+  FIRESTORE_EMULATOR_HOST?: string
+  /** Temporary: protects the one-off data copy from the old store. */
+  MIGRATE_KEY?: string
   FILES: R2Bucket
   FIREBASE_PROJECT_ID: string
   FIREBASE_API_KEY: string

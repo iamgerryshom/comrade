@@ -3,6 +3,7 @@ import { studentSignUpInput } from '@/core/schemas'
 import { env } from '@/lib/env'
 import { getFirebaseApp } from '@/lib/firebase'
 import { decode, encode } from '@/lib/wire'
+import { createFirestoreLive } from './firestoreLive'
 import type { Claims } from '@/types'
 import {
   FunctionsError,
@@ -76,7 +77,8 @@ export async function createCloudflareServices(): Promise<Services> {
     return body.value as T
   }
 
-  const live = createLiveConnection(token)
+  // Live data: straight from Firestore in Firebase data mode, otherwise over the Worker's WebSocket
+  const live: LiveConnection = env.dataSource === 'firebase' ? await createFirestoreLive(app, auth) : createLiveConnection(token)
 
   // ───────── Auth ─────────
 
