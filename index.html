@@ -7,7 +7,7 @@
     <link rel="manifest" href="%BASE_URL%manifest.webmanifest" />
     <link rel="apple-touch-icon" href="%BASE_URL%icons/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
-    <meta name="theme-color" content="#116a3f" />
+    <meta name="theme-color" content="#1e3a8a" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Comrade" />
@@ -18,7 +18,8 @@
   </head>
   <body>
     <style>
-      html.dark body { background: #121c18; color: #eef3f0 }
+      body { background: #f7f8fa; color: #0f172a }
+      html.dark body { background: #0b1120; color: #e5e9f2 }
     </style>
     <script>
       try {
@@ -29,7 +30,7 @@
     <div id="root">
       <!-- Instant splash: painted before any JavaScript runs -->
       <div style="min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:system-ui,'Segoe UI',Roboto,sans-serif">
-        <svg viewBox="0 0 512 512" width="56" height="56" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#116a3f"/><defs><linearGradient id="flare-trail" x1="112" y1="410" x2="318" y2="204" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".55" stop-color="#fff" stop-opacity=".8"/><stop offset="1" stop-color="#fff"/></linearGradient></defs><path d="M112 410 C 162 324, 228 252, 318 204" fill="none" stroke="url(#flare-trail)" stroke-width="46" stroke-linecap="round"/><path d="M336 76 Q352 164 444 180 Q352 196 336 284 Q320 196 228 180 Q320 164 336 76 Z" fill="#e5a823"/><path d="M430 82 Q434 104 456 108 Q434 112 430 134 Q426 112 404 108 Q426 104 430 82 Z" fill="#e5a823"/></svg>
+        <svg viewBox="0 0 512 512" width="56" height="56" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#1e3a8a"/><g transform="translate(20 0)"><path d="M355.6 156.4a142.2 142.2 0 1 0 0 199.2" fill="none" stroke="#93b4ff" stroke-width="44" stroke-linecap="round"/><path d="M305.8 206.2a71.1 71.1 0 1 0 0 99.6" fill="none" stroke="#fff" stroke-width="38" stroke-linecap="round"/><circle cx="256" cy="256" r="26" fill="#fff"/></g></svg>
         <p style="margin:0;font-size:22px;font-weight:700;letter-spacing:-0.02em">Comrade</p>
         <p style="margin:0;font-size:14px;opacity:.65">Every notice lands, even offline.</p>
       </div>

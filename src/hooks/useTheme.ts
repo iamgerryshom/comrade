@@ -14,7 +14,7 @@ function resolved(p: ThemePref) {
 export function applyTheme() {
   const dark = resolved(pref()) === 'dark'
   document.documentElement.classList.toggle('dark', dark)
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0f1a15' : '#116a3f')
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0b1120' : '#1e3a8a')
 }
 
 if (typeof window !== 'undefined') {

@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, FieldError, Input, Label } from '@/components/ui/primitives'
 import { DEMO_ACCOUNTS, DEMO_PASSWORD } from '@/data/demoAccounts'
 import { env } from '@/lib/env'
+import { cn } from '@/lib/utils'
 import { errorMessage } from '@/lib/utils'
 import { Logo } from '@/components/layout/Logo'
 import { useAuth } from './AuthProvider'
@@ -67,7 +68,7 @@ export function LoginPage() {
   }
 
   return (
-    <div className="min-h-dvh bg-gradient-to-b from-primary-soft/60 to-background">
+    <div className="min-h-dvh bg-background">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
         <Logo />
         {install.available && (
@@ -77,7 +78,7 @@ export function LoginPage() {
         )}
       </div>
       {install.sheet}
-      <div className="mx-auto grid grid-cols-1 max-w-6xl gap-6 px-4 pb-12 pt-2 sm:px-6 lg:grid-cols-[1fr_1.1fr] lg:gap-10 lg:pt-8">
+      <div className={cn('mx-auto grid grid-cols-1 gap-6 px-4 pb-12 pt-2 sm:px-6 lg:pt-10', env.demoMode ? 'max-w-6xl lg:grid-cols-[1fr_1.1fr] lg:gap-10' : 'max-w-md')}>
         <m.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
           <Card>
             <CardHeader>

@@ -177,7 +177,7 @@ function LeaderGroupCard() {
   const { data, isPending: isLoading } = useNodeDetails(scope)
   const { data: quota } = useSendQuota(claims ? 'me' : undefined)
   return (
-    <Card className="border-gold/40 bg-gradient-to-br from-gold-soft/60 to-card">
+    <Card className="border-gold/30 bg-gold-soft/40">
       <CardHeader>
         <CardTitle className="text-sm font-medium text-muted-foreground">Your group</CardTitle>
         {isLoading ? <Skeleton className="h-6 w-2/3" /> : <p className="text-lg font-semibold leading-snug">{data?.title}</p>}

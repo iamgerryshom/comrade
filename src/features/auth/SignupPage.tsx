@@ -81,7 +81,7 @@ export function SignupPage() {
   const err = formState.errors
 
   return (
-    <div className="min-h-dvh bg-gradient-to-b from-primary-soft/60 to-background">
+    <div className="min-h-dvh bg-background">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
         <Logo />
       </div>

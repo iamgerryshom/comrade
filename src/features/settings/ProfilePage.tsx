@@ -91,8 +91,8 @@ export function ProfilePage() {
     <div className="mx-auto max-w-3xl space-y-6">
       <PageHeader title="Profile & preferences" icon={User} />
 
-      <Card className={cn('overflow-hidden', isStudent ? 'border-primary/30' : 'border-sky-500/30')}>
-        <div className={cn('h-16', isStudent ? 'bg-gradient-to-r from-primary/80 to-primary/40' : 'bg-gradient-to-r from-sky-600/70 to-sky-400/40')} aria-hidden />
+      <Card className="overflow-hidden">
+        <div className="h-16 border-b bg-primary-soft" aria-hidden />
         <div className="-mt-8 flex flex-col gap-3 px-5 pb-5 sm:flex-row sm:items-end">
           <div className="flex flex-col items-start gap-2">
             <UserAvatar name={profile.name} userType={profile.userType} leader={claims.positions.length > 0} photoURL={profile.photoURL} className="size-20 text-xl" />

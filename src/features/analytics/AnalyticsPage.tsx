@@ -13,8 +13,8 @@ import { formatKes, pct } from '@/lib/utils'
 
 /** Delivery-outcome palette (validated: light + dark, CVD-safe). Same meaning as the status chips. */
 const PALETTE = {
-  light: { inApp: '#16a34a', sms: '#9333ea', failed: '#dc2626', single: '#116a3f', grid: 'oklch(0.9 0.01 155)', axis: 'oklch(0.47 0.02 160)', surface: '#ffffff' },
-  dark: { inApp: '#16a34a', sms: '#a855f7', failed: '#ef4444', single: '#3fb37a', grid: 'oklch(0.3 0.017 165)', axis: 'oklch(0.72 0.015 160)', surface: '#1a2420' },
+  light: { inApp: '#16a34a', sms: '#9333ea', failed: '#dc2626', single: '#1e3a8a', grid: '#e2e8f0', axis: '#64748b', surface: '#ffffff' },
+  dark: { inApp: '#16a34a', sms: '#a855f7', failed: '#ef4444', single: '#8ea2ff', grid: '#1f2a3d', axis: '#94a3b8', surface: '#111827' },
 }
 
 function ChartTooltip({ active, payload, label, labelFormat }: { active?: boolean; payload?: Array<{ name: string; value: number; color: string }>; label?: string; labelFormat?: (l: string) => string }) {
